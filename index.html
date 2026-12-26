@@ -1,0 +1,3649 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Investimenti</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#151a21">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --bg:#0e1116; --bg2:#151a21; --card:#191f27; --line:#252d38;
+    --txt:#e8ecf1; --txt2:#94a3b8; --acc:#4f9dff; --acc2:#1f6feb;
+    --pos:#2ecc71; --neg:#ff5c5c; --warn:#f0b429;
+    --r:14px; --sh:0 2px 12px rgba(0,0,0,.35);
+  }
+  html[data-tema="chiaro"]{
+    --bg:#f4f6f9; --bg2:#ffffff; --card:#ffffff; --line:#e3e8ef;
+    --txt:#101720; --txt2:#5b6878; --acc:#1f6feb; --acc2:#1558c4;
+    --pos:#149c56; --neg:#d93838; --warn:#b57d00;
+    --sh:0 2px 10px rgba(16,23,32,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45}
+  button,input,select,textarea{font-family:inherit;font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 20px 70px}
+
+  /* ---------- TOPBAR ---------- */
+  header{position:sticky;top:0;z-index:50;background:var(--bg2);border-bottom:1px solid var(--line)}
+  .topbar{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .frecce{display:flex;gap:6px;margin-right:2px}
+  .fre{width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--txt);cursor:pointer;transition:.15s}
+  .fre:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+  .fre:disabled{opacity:.3;cursor:default}
+  .logo{font-weight:700;font-size:18px;letter-spacing:.3px;display:flex;align-items:center;gap:10px;
+    background:none;border:none;color:var(--txt);cursor:pointer;padding:0}
+  .logo:hover span{filter:brightness(1.2)}
+  .logo span{color:var(--acc)}
+  .marchio{width:40px;height:40px;border-radius:10px;object-fit:cover;object-position:center;
+    background:#0e1116;border:1px solid var(--line);flex:none}
+  .spacer{flex:1}
+  .stato{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--txt2);
+    background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px;cursor:pointer}
+  .stato:hover{border-color:var(--acc);color:var(--txt)}
+  .stato.allarme{border-color:var(--warn);color:var(--warn);background:rgba(240,180,41,.1)}
+  @keyframes pulsa{0%,100%{opacity:1}50%{opacity:.45}}
+  .stato.allarme .dot{animation:pulsa 1.4s infinite}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--txt2);flex:none}
+  .dot.ok{background:var(--pos)} .dot.warn{background:var(--warn)} .dot.err{background:var(--neg)}
+  .btn{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:10px;
+    padding:8px 14px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:var(--acc);color:var(--acc)}
+  .btn.primary{background:var(--acc2);border-color:var(--acc2);color:#fff}
+  .btn.primary:hover{filter:brightness(1.12);color:#fff}
+  .btn.ghost{background:transparent}
+  .btn.danger:hover{border-color:var(--neg);color:var(--neg)}
+  .btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+
+  /* ---------- MENU ---------- */
+  .menu-box{position:relative}
+  .btn-menu{display:flex;flex-direction:column;justify-content:center;gap:4px;width:40px;height:36px;
+    align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+  .btn-menu i{display:block;width:17px;height:2px;background:var(--txt);border-radius:2px;transition:.15s}
+  .btn-menu:hover i{background:var(--acc)}
+  .menu{position:absolute;right:0;top:44px;min-width:210px;background:var(--bg2);border:1px solid var(--line);
+    border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.4);padding:6px;display:none;z-index:60}
+  .menu.on{display:block}
+  .menu button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;
+    color:var(--txt);text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+  .menu button:hover{background:rgba(127,127,127,.12);color:var(--acc)}
+  .menu hr{border:none;border-top:1px solid var(--line);margin:5px 8px}
+  .menu [hidden]{display:none!important}
+
+  /* ---------- KPI ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:22px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh)}
+  .kpi .lab{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--txt2)}
+  .kpi .val{font-size:25px;font-weight:700;margin-top:5px;letter-spacing:-.5px}
+  .kpi .sub{font-size:12.5px;color:var(--txt2);margin-top:3px}
+  .pos{color:var(--pos)} .neg{color:var(--neg)}
+
+  /* ---------- SEZIONI ---------- */
+  .sec-head{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+  .sec-head h2{margin:0;font-size:17px;font-weight:650}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;
+    cursor:pointer;transition:.15s;box-shadow:var(--sh);position:relative}
+  .pcard:hover{border-color:var(--acc);transform:translateY(-2px)}
+  .pcard .nome{font-weight:650;font-size:16.5px}
+  .pcard .cat{font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+  .pcard .cap{font-size:24px;font-weight:700;margin:12px 0 2px;letter-spacing:-.5px}
+  .pcard .riga{display:flex;justify-content:space-between;font-size:13px;color:var(--txt2);padding:3px 0}
+  .pcard .riga b{color:var(--txt);font-weight:550}
+  .vuoto{border:1px dashed var(--line);border-radius:var(--r);padding:34px;text-align:center;color:var(--txt2)}
+
+  /* ---------- DETTAGLIO ---------- */
+  .back{display:inline-flex;align-items:center;gap:6px;color:var(--txt2);cursor:pointer;
+    background:none;border:none;padding:0;margin-bottom:12px;font-size:14px}
+  .back:hover{color:var(--acc)}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:22px 0 14px}
+  .tab{background:none;border:none;border-bottom:2px solid transparent;color:var(--txt2);
+    padding:9px 14px;cursor:pointer;font-size:14.5px;margin-bottom:-1px}
+  .tab.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
+
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--r);overflow:hidden}
+  .tbox{border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;box-shadow:var(--sh)}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--txt2);
+    text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}
+  td{padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:rgba(127,127,127,.06)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;letter-spacing:.3px}
+  .pill.dep{background:rgba(46,204,113,.15);color:var(--pos)}
+  .pill.pre{background:rgba(255,92,92,.15);color:var(--neg)}
+  .pill.long{background:rgba(79,157,255,.15);color:var(--acc)}
+  .pill.short{background:rgba(240,180,41,.16);color:var(--warn)}
+  .azioni{display:flex;gap:6px;justify-content:flex-end}
+  .icon{background:none;border:none;color:var(--txt2);cursor:pointer;font-size:15px;padding:2px 5px;border-radius:6px}
+  .icon:hover{color:var(--acc);background:rgba(127,127,127,.1)}
+  .icon.del:hover{color:var(--neg)}
+  .note-cell{color:var(--txt2);font-size:13px;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- SEZIONI / CONTI ---------- */
+  .sezioni{display:flex;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+  .sezioni button{background:none;border:none;color:var(--txt2);padding:6px 15px;border-radius:8px;
+    cursor:pointer;font-size:14px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .sezioni button:hover{color:var(--txt)}
+  .sezioni button.on{background:var(--acc2);color:#fff;font-weight:600}
+  .navmese{display:flex;align-items:center;gap:6px}
+  .navmese b{min-width:148px;text-align:center;text-transform:capitalize;font-size:15px}
+  .bud{margin-bottom:15px}
+  .bud-h{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;margin-bottom:6px;gap:10px}
+  .bud-h .cat{font-weight:600}
+  .bud-h .q{color:var(--txt2);font-size:12.5px;font-variant-numeric:tabular-nums}
+  .bud-bar{height:9px;border-radius:5px;background:rgba(127,127,127,.18);overflow:hidden}
+  .bud-bar i{display:block;height:100%;border-radius:5px;transition:width .3s}
+  .avviso{background:rgba(240,180,41,.1);border:1px solid var(--warn);border-radius:var(--r);
+    padding:13px 16px;margin-bottom:18px}
+  .avviso b{display:block;margin-bottom:6px}
+  .avviso .riga-r{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+  .avviso .riga-r:first-of-type{border-top:none}
+  .pill.link{background:rgba(79,157,255,.15);color:var(--acc)}
+  .pill.cat{background:rgba(127,127,127,.15);color:var(--txt2)}
+  .icon:disabled{opacity:.28;cursor:not-allowed}
+  .icon:disabled:hover{color:var(--txt2);background:none}
+
+  /* ---------- GRAFICO ---------- */
+  :root{ --s1:#3b82f6; --s2:#c07d10; }          /* serie: capitale · versato netto */
+  html[data-tema="chiaro"]{ --s1:#1f6feb; --s2:#b06f00; }
+  .box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:16px 18px 10px;box-shadow:var(--sh);margin-bottom:18px}
+  .box-h{display:flex;align-items:baseline;gap:12px;margin-bottom:2px;flex-wrap:wrap}
+  .box-h h3{margin:0;font-size:15.5px;font-weight:650}
+  .box-h .sub{font-size:12.5px;color:var(--txt2)}
+  .legenda{display:flex;gap:16px;margin:6px 0 10px;flex-wrap:wrap}
+  .legenda span{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--txt2)}
+  .segno-l{width:16px;height:0;border-top:2px solid var(--s1);flex:none}
+  .segno-l.b{border-top:2px dashed var(--s2)}
+  .graf{position:relative}
+  .graf svg{width:100%;height:auto;display:block;touch-action:none}
+  .gx,.gy{fill:var(--txt2);font-size:11px}
+  .grid-l{stroke:var(--line);stroke-width:1}
+  .crosshair{stroke:var(--txt2);stroke-width:1;stroke-dasharray:3 3;opacity:0}
+  .tip{position:absolute;pointer-events:none;background:var(--bg2);border:1px solid var(--line);
+    border-radius:9px;padding:8px 11px;font-size:12.5px;box-shadow:0 8px 22px rgba(0,0,0,.35);
+    opacity:0;transition:opacity .12s;white-space:nowrap;z-index:20;transform:translate(-50%,-100%)}
+  .tip b{display:block;margin-bottom:4px;font-size:12px;color:var(--txt2);font-weight:600}
+  .tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+  .tip div{display:flex;justify-content:space-between;gap:14px;padding:1px 0}
+  .barra{height:5px;border-radius:3px;margin-top:4px}
+  .mese-nome{text-transform:capitalize}
+  tr.cat-on{background:rgba(79,157,255,.14)}
+  tr.cat-on .pill.cat{background:var(--acc2);color:#fff}
+
+  /* ---------- MODALE ---------- */
+  dialog{border:1px solid var(--line);background:var(--bg2);color:var(--txt);border-radius:16px;
+    padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  dialog::backdrop{background:rgba(0,0,0,.55)}
+  .dlg-h{padding:16px 20px;border-bottom:1px solid var(--line);font-weight:650;font-size:16.5px}
+  .dlg-b{padding:18px 20px}
+  .dlg-f{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .campo{margin-bottom:12px}
+  .campo label{display:block;font-size:12.5px;color:var(--txt2);margin-bottom:5px}
+  .campo input,.campo select,.campo textarea{width:100%;background:var(--bg);border:1px solid var(--line);
+    color:var(--txt);border-radius:9px;padding:9px 11px;outline:none}
+  .campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--acc)}
+  .campo textarea{resize:vertical;min-height:62px}
+  .hint{font-size:12px;color:var(--txt2);margin-top:6px}
+  .seg{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{flex:1;background:var(--bg);border:none;color:var(--txt2);padding:9px;cursor:pointer}
+  .seg button.on{background:var(--acc2);color:#fff;font-weight:600}
+  dialog.grande{width:min(960px,96vw)}
+  .imp-tab{max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+  .imp-tab table{background:none}
+  .imp-tab th{position:sticky;top:0;background:var(--bg2);z-index:2}
+  .imp-tab td{padding:6px 8px;font-size:13px}
+  .imp-tab input,.imp-tab select{background:var(--bg);border:1px solid var(--line);color:var(--txt);
+    border-radius:7px;padding:5px 7px;font-size:13px;width:100%}
+  .imp-tab tr.gia{opacity:.5}
+  .imp-tab .desc{min-width:230px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--card);
+    border:1px solid var(--line);border-radius:10px;padding:11px 18px;box-shadow:var(--sh);
+    opacity:0;pointer-events:none;transition:.25s;z-index:99}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
+
+  /* ---------- TELEFONO ---------- */
+  @media (max-width:600px){
+    .wrap{padding:14px 12px 70px}
+    .topbar{padding:8px 12px;gap:10px}
+    .sec-head{flex-wrap:wrap}
+    .tabs{overflow-x:auto;scrollbar-width:none}
+    .tab{white-space:nowrap}
+    .grid2{grid-template-columns:1fr}
+    .campo input,.campo select,.campo textarea{font-size:16px}   /* evita lo zoom automatico */
+    dialog{max-height:92vh;overflow:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topbar">
+    <button class="logo" onclick="tornaHome()" title="Torna alla home">
+      <img src="Rigops.jpg" alt="" class="marchio" onerror="this.style.display='none'">
+      <span>Investimenti</span>
+    </button>
+    <div class="sezioni">
+      <button id="secInv" onclick="vaiSezione('inv')">📈 Investimenti</button>
+      <button id="secCon" onclick="vaiSezione('conti')">🏦 Conti</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="frecce">
+      <button class="fre" id="btnAnnulla" onclick="annulla()" title="Niente da annullare" disabled>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round"><path d="M10 7L5 12l5 5"/><path d="M5 12h9a5 5 0 0 1 0 10h-1"/></svg>
+      </button>
+      <button class="fre" id="btnRifai" onclick="rifai()" title="Niente da rifare" disabled>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round"><path d="M14 7l5 5-5 5"/><path d="M19 12h-9a5 5 0 0 0 0 10h1"/></svg>
+      </button>
+    </div>
+    <div class="stato" id="statoBox" onclick="azioneStato()" title="Collega o ricollega il file dei dati">
+      <span class="dot" id="dot"></span><span id="statoTxt">Non collegato</span></div>
+    <button class="btn sm ghost" id="btnTema" title="Chiaro / scuro">🌙</button>
+    <div class="menu-box">
+      <button class="btn-menu" id="btnMenu" title="Menu"><i></i><i></i><i></i></button>
+      <div class="menu" id="menu">
+        <button id="btnFile">🔗 Collega file dati</button>
+        <button id="btnRicarica">🔄 Ricarica dal file</button>
+        <button id="btnMese">📅 Inizio del mese</button>
+        <button id="btnCategorie">🗂 Gestisci categorie</button>
+        <button id="btnRegole">🏷 Categorie automatiche</button>
+        <button id="btnCambio">💱 Cambio euro / dollaro</button>
+        <hr>
+        <button id="btnCondividi" hidden>☁️ Manda il backup su Drive</button>
+        <button id="btnEsporta">⬇ Salva file di backup</button>
+        <button id="btnImporta">⬆ Ripristina un backup</button>
+        <small id="ultimoBackup" style="display:block;padding:6px 12px 2px;color:var(--txt2);font-size:12px"></small>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="vista"></div>
+</div>
+
+<input type="file" id="fileInput" accept=".json,.txt,application/json,text/plain" hidden>
+<div class="toast" id="toast"></div>
+
+<!-- MODALE PIATTAFORMA -->
+<dialog id="dlgPiat">
+  <form method="dialog">
+    <div class="dlg-h" id="dlgPiatT">Nuova piattaforma</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Nome del sito / piattaforma *</label>
+        <input id="pNome" required placeholder="Es. Trade Republic, Bitget, Degiro..."></div>
+      <div class="campo"><label>Come tieni il conto qui</label>
+        <div class="seg" id="pMod">
+          <button type="button" data-v="operazioni" class="on">📓 Operazioni</button>
+          <button type="button" data-v="portafoglio">🪙 Portafoglio</button>
+        </div>
+        <div class="hint" id="pModHint">Registri i trade uno per uno e il guadagno è la somma dei risultati.</div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label>Categoria</label>
+          <input id="pCat" list="listaCat" placeholder="Es. Trading, Crypto, ETF...">
+          <datalist id="listaCat">
+            <option>Trading</option><option>Crypto</option><option>ETF / Azioni</option>
+            <option>Conto deposito</option><option>P2P Lending</option><option>Altro</option>
+          </datalist>
+        </div>
+        <div class="campo"><label>Valuta del conto</label>
+          <select id="pVal"><option value="EUR">€ Euro</option><option value="USD">$ Dollaro</option></select>
+          <div class="hint" style="margin-top:6px">Tutti i numeri di questa piattaforma si vedono in questa valuta.</div>
+        </div>
+      </div>
+      <div class="campo" id="campoPart">
+        <label>Quanto avevi già qui dentro quando hai iniziato a registrare</label>
+        <div class="grid2">
+          <input type="number" step="0.01" id="pPart" placeholder="es. 214,00">
+          <input type="date" id="pPartData" title="da quando registri">
+        </div>
+        <div class="hint">Serve a non contare come guadagno i soldi che c'erano già.
+          Se lasci vuoto, il guadagno viene misurato sui depositi che registri.</div>
+      </div>
+      <div class="campo" id="campoInt">
+        <label>Rendimento giornaliero fisso (conti deposito)</label>
+        <div class="grid2">
+          <input type="number" step="any" id="pIntImp" placeholder="quanto guadagni al giorno">
+          <input type="date" id="pIntDal" title="dal giorno">
+        </div>
+        <div class="hint">Lascia vuoto se non serve. Se lo compili, ogni volta che apri la piattaforma
+          l'app aggiunge i giorni mancanti fino a oggi, uno per uno: potrai correggere il singolo giorno
+          quando la banca trattiene qualche centesimo.</div>
+      </div>
+      <div class="campo"><label>Note</label><textarea id="pNote" placeholder="Credenziali no, strategia sì..."></textarea></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok" id="pSalva">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE MOVIMENTO -->
+<dialog id="dlgMov">
+  <form method="dialog">
+    <div class="dlg-h" id="dlgMovT">Nuovo movimento</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Tipo</label>
+        <div class="seg" id="mTipo">
+          <button type="button" data-v="deposito" class="on">⬇ Deposito</button>
+          <button type="button" data-v="prelievo">⬆ Prelievo</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label>Data</label><input type="date" id="mData"></div>
+        <div class="campo"><label id="mImpLab">Importo (€) *</label><input type="number" step="0.01" id="mImp" required placeholder="0.00"></div>
+      </div>
+      <div class="campo"><label>Conto usato</label>
+        <select id="mConto"></select>
+        <div class="hint" id="mContoHint">Il deposito viene registrato in automatico come uscita da questo conto.</div></div>
+      <div class="campo"><label>Note</label><input id="mNote" placeholder="Es. bonifico gennaio"></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE OPERAZIONE -->
+<dialog id="dlgOp">
+  <form method="dialog">
+    <div class="dlg-h" id="dlgOpT">Nuova operazione</div>
+    <div class="dlg-b">
+      <div class="grid2">
+        <div class="campo"><label>Data</label><input type="date" id="oData"></div>
+        <div class="campo"><label>Asset / strumento</label><input id="oAsset" placeholder="Es. EUR/USD, BTC, AAPL"></div>
+      </div>
+      <div class="campo"><label>Direzione</label>
+        <div class="seg" id="oDir">
+          <button type="button" data-v="long" class="on">▲ Long</button>
+          <button type="button" data-v="short">▼ Short</button>
+          <button type="button" data-v="-">— Nessuna</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label>Prezzo ingresso</label><input type="number" step="any" id="oIn" placeholder="opzionale"></div>
+        <div class="campo"><label>Prezzo uscita</label><input type="number" step="any" id="oOut" placeholder="opzionale"></div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label>Quantità / size</label><input type="number" step="any" id="oQta" placeholder="opzionale"></div>
+        <div class="campo"><label id="oRisLab">Risultato € *</label><input type="number" step="0.01" id="oRis" required placeholder="+ guadagno / - perdita"></div>
+      </div>
+      <div class="hint">Se compili prezzi e quantità, il risultato si calcola da solo (puoi sempre correggerlo a mano).</div>
+      <div class="campo" style="margin-top:12px"><label>Note</label><input id="oNote" placeholder="Setup, motivo dell'entrata, errore commesso..."></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE POSIZIONE (criptovalute / titoli in portafoglio) -->
+<dialog id="dlgPos">
+  <form method="dialog">
+    <div class="dlg-h" id="dlgPosT">Nuova criptovaluta</div>
+    <div class="dlg-b">
+      <div class="grid2">
+        <div class="campo"><label>Sigla *</label><input id="zSim" required placeholder="Es. BTC, ETH, SOL"></div>
+        <div class="campo"><label>Nome per esteso</label><input id="zNome" placeholder="Es. Bitcoin"></div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label>Quantità *</label><input type="number" step="any" id="zQta" required placeholder="Es. 0.0245"></div>
+        <div class="campo"><label>Valuta dei prezzi</label>
+          <select id="zValuta"><option value="EUR">€ Euro</option><option value="USD">$ Dollaro</option></select></div>
+      </div>
+      <div class="campo"><label id="zPrezzoLab">Prezzo attuale di una unità (€) *</label>
+        <input type="number" step="any" id="zPrezzo" required placeholder="quanto vale una unità oggi">
+        <div class="hint" id="zPrezzoEco"></div></div>
+      <div class="campo"><label>Valore</label>
+        <input id="zValore" disabled style="font-weight:700">
+        <div class="hint" id="zValoreHint">Quantità × prezzo. Il prezzo lo aggiorni tu quando entri: dal pulsante <b>Aggiorna prezzi</b> li sistemi tutti insieme.</div></div>
+      <div class="grid2">
+        <div class="campo"><label id="zMedioLab">Prezzo medio di acquisto (€)</label>
+          <input type="number" step="any" id="zMedio" placeholder="a quanto l'hai presa"></div>
+        <div class="campo"><label id="zCostoLab">Totale speso (€)</label>
+          <input type="number" step="0.01" id="zCosto" placeholder="quanto ci hai messo in tutto"></div>
+      </div>
+      <div class="hint" style="margin-top:-4px">Compila quello che sai: l'altro si riempie da solo (prezzo medio × quantità = totale speso).
+        Sono facoltativi, ma con uno dei due l'app calcola il guadagno di ogni singola moneta.</div>
+      <div class="campo"><label>Note</label><input id="zNote"></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE INVESTI / VENDI -->
+<dialog id="dlgInv">
+  <form method="dialog">
+    <div class="dlg-h" id="dlgInvT">Investi la liquidità</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Cosa stai facendo</label>
+        <div class="seg" id="iTipo">
+          <button type="button" data-v="compra" class="on">⬇ Compro</button>
+          <button type="button" data-v="vendi">⬆ Vendo</button>
+        </div></div>
+      <div class="grid2">
+        <div class="campo"><label>Data</label><input type="date" id="iData"></div>
+        <div class="campo"><label>Liquidità disponibile</label><input id="iDisp" disabled></div>
+      </div>
+      <div id="iCampi"></div>
+      <div class="campo" style="border-top:1px solid var(--line);padding-top:12px">
+        <label>Aggiungi una moneta che non hai ancora</label>
+        <div class="grid2">
+          <input id="iNuovaSigla" placeholder="Sigla (es. SOL)">
+          <input type="number" step="any" id="iNuovoImp" placeholder="Importo">
+        </div>
+        <div class="grid2" style="margin-top:10px">
+          <input type="number" step="any" id="iNuovaQta" placeholder="Quantità comprata">
+          <input type="number" step="any" id="iNuovoPrezzo" placeholder="Prezzo pagato (opzionale)">
+        </div>
+      </div>
+      <div class="hint" id="iTot" style="border-top:1px solid var(--line);padding-top:12px"></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE SPOSTA MONETA -->
+<dialog id="dlgSpo">
+  <form method="dialog">
+    <div class="dlg-h">Sposta una moneta in un altro portafoglio</div>
+    <div class="dlg-b">
+      <div class="grid2">
+        <div class="campo"><label>Moneta *</label><select id="sMoneta" required></select></div>
+        <div class="campo"><label>Data</label><input type="date" id="sData"></div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label>Quantità da spostare *</label>
+          <input type="number" step="any" id="sQta" required placeholder="quanta ne mandi"></div>
+        <div class="campo"><label>Dove la mandi *</label><select id="sDove" required></select></div>
+      </div>
+      <div class="campo"><label>Commissione di rete trattenuta</label>
+        <input type="number" step="any" id="sFee" placeholder="opzionale — quantità persa nel trasferimento"></div>
+      <div class="hint" id="sInfo"></div>
+      <div class="campo" style="margin-top:12px"><label>Note</label><input id="sNote"></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Sposta</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE AGGIORNA PREZZI -->
+<dialog id="dlgPrezzi">
+  <form method="dialog">
+    <div class="dlg-h">Aggiorna i prezzi</div>
+    <div class="dlg-b">
+      <div class="grid2">
+        <div class="campo"><label>Data dell'aggiornamento</label><input type="date" id="wData"></div>
+        <div class="campo"><label>Cambio EUR/USD</label><input type="number" step="any" id="wCambio"></div>
+      </div>
+      <div id="wCampi"></div>
+      <div class="hint" style="border-top:1px solid var(--line);padding-top:12px">
+        Valore del portafoglio a questi prezzi: <b id="wTot">—</b><br>
+        Ogni aggiornamento resta registrato: è così che il grafico impara come si è mosso il tuo capitale.
+      </div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva prezzi</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE COLORE CATEGORIA -->
+<dialog id="dlgColore">
+  <form method="dialog">
+    <div class="dlg-h" id="clT">Colore</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Scegli dalla griglia</label>
+        <div id="clGriglia" style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px"></div></div>
+      <div class="grid2" style="margin-top:6px">
+        <div class="campo"><label>Oppure un colore tuo</label>
+          <input type="color" id="clTinta" style="height:42px;padding:4px;cursor:pointer"></div>
+        <div class="campo"><label>Trasparenza: <b id="clPerc">22%</b> di pieno</label>
+          <input type="range" min="8" max="100" step="2" id="clOpac" style="padding:0"></div>
+      </div>
+      <div class="campo"><label>Anteprima</label>
+        <div style="display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px">
+          <span class="pill cat" id="clPreview" style="font-size:13px">Categoria</span>
+          <span style="color:var(--txt2);font-size:12.5px">così apparirà nelle tabelle</span>
+        </div></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="auto" id="clAuto" formnovalidate>Colore automatico</button>
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE ELENCO CATEGORIE -->
+<dialog id="dlgCat" class="grande">
+  <form method="dialog">
+    <div class="dlg-h">Le tue categorie</div>
+    <div class="dlg-b">
+      <div class="hint" style="margin-bottom:14px">Cambia il nome e tutti i movimenti si aggiornano.
+        Se dai a una categoria il nome di un'altra, le due si uniscono.</div>
+      <div id="ctCampi"></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE CATEGORIE AUTOMATICHE -->
+<dialog id="dlgRegole" class="grande">
+  <form method="dialog">
+    <div class="dlg-h">Categorie riconosciute da sole</div>
+    <div class="dlg-b">
+      <div class="hint" style="margin-bottom:12px">Quando correggi la categoria di un movimento,
+        l'app si segna la parola che l'ha fatta riconoscere. Qui vedi tutto quello che ha imparato:
+        puoi correggerlo, cancellarlo o aggiungerne di tuoi.</div>
+      <div id="rgCampi"></div>
+      <div class="campo" style="border-top:1px solid var(--line);padding-top:12px">
+        <label>Aggiungi una regola tua</label>
+        <div class="grid2">
+          <input id="rgNuovaChiave" placeholder="Parola nella descrizione (es. GALLO)">
+          <input id="rgNuovaCat" list="mpCats2" placeholder="Categoria (es. Bar)">
+        </div>
+        <datalist id="mpCats2"></datalist>
+      </div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE INIZIO DEL MESE -->
+<dialog id="dlgMese">
+  <form method="dialog">
+    <div class="dlg-h">Da che giorno comincia il mese</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Giorno di inizio *</label>
+        <input type="number" min="1" max="28" id="gmVal" required></div>
+      <div class="hint">
+        Se ti pagano il 15, mettendo <b>15</b> ogni mese va dal 15 al 14 successivo: le spese
+        finiscono nel mese della paga con cui le hai pagate. Metti <b>1</b> per tornare al mese del calendario.
+        <div id="gmInfo" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE CAMBIO EUR/USD -->
+<dialog id="dlgCambio">
+  <form method="dialog">
+    <div class="dlg-h">Cambio euro / dollaro</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Quanti dollari vale 1 euro (EUR/USD) *</label>
+        <input type="number" step="any" id="kVal" required placeholder="Es. 1.08"></div>
+      <div class="hint">Serve per convertire in euro i prezzi che inserisci in dollari.
+        Lo trovi cercando "cambio euro dollaro": aggiornalo ogni tanto, non cambia di molto giorno per giorno.
+        <div id="kInfo" style="margin-top:8px"></div></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE IMPORTA MOVIMENTI -->
+<dialog id="dlgImp" class="grande">
+  <form method="dialog">
+    <div class="dlg-h">Importa i movimenti dalla banca</div>
+    <div class="dlg-b">
+      <div class="grid2">
+        <div class="campo"><label>Su quale conto</label><select id="mpConto"></select></div>
+        <div class="campo"><label>Anno (per le righe senza anno)</label>
+          <input type="number" id="mpAnno" min="2000" max="2100"></div>
+      </div>
+      <div class="campo">
+        <label>Incolla qui l'elenco copiato dal sito della banca</label>
+        <textarea id="mpTesto" style="min-height:150px;font-family:Consolas,monospace;font-size:12.5px"
+          placeholder="Seleziona i movimenti nella pagina della banca, Ctrl+C, poi Ctrl+V qui dentro."></textarea>
+        <div class="hint">Vanno bene anche il testo di un PDF o le righe di un file CSV: l'app cerca da sola date, importi e descrizioni.</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <button type="button" class="btn" id="mpLeggi">Leggi i movimenti</button>
+        <span id="mpEsito" style="color:var(--txt2);font-size:13px"></span>
+      </div>
+      <div id="mpAnteprima"></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Chiudi</button>
+      <button class="btn primary" value="ok" id="mpConferma" disabled>Importa i selezionati</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE CONTO -->
+<dialog id="dlgConto">
+  <form method="dialog">
+    <div class="dlg-h" id="dlgContoT">Nuovo conto</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Nome del conto *</label>
+        <input id="cNome" required placeholder="Es. Conto principale, Carta, Contanti"></div>
+      <div class="grid2">
+        <div class="campo"><label>Tipo</label>
+          <input id="cTipo" list="listaTipiConto" placeholder="Es. Conto corrente">
+          <datalist id="listaTipiConto">
+            <option>Conto corrente</option><option>Carta prepagata</option><option>Contanti</option>
+            <option>Libretto / risparmio</option><option>Conto deposito</option>
+          </datalist></div>
+        <div class="campo"><label>A cosa serve</label>
+          <div class="seg" id="cNatura">
+            <button type="button" data-v="disponibile" class="on">💶 Disponibile</button>
+            <button type="button" data-v="risparmio">🏦 Risparmio</button>
+          </div>
+          <div class="hint">Disponibile: soldi che usi (conto, carta, contanti).
+            Risparmio: soldi da parte (libretti, conti deposito).</div></div>
+        <div class="campo"><label>Saldo di partenza (€)</label>
+          <input type="number" step="0.01" id="cSaldo" placeholder="0.00"></div>
+      </div>
+      <div class="hint">Il saldo di partenza è quanto c'era <b>prima</b> del primo movimento che registri.
+        Se non lo sai, lascialo a zero e usa il campo qui sotto.</div>
+      <div class="campo" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <label>Oppure: quanto segna la banca in questo momento</label>
+        <input type="number" step="0.01" id="cSaldoOggi" placeholder="es. 1330,33">
+        <div class="hint" id="cSaldoInfo">Scrivi il saldo che vedi sul sito della banca e il punto di
+          partenza lo calcolo io, contando all'indietro tutti i movimenti che hai già caricato.</div>
+      </div>
+      <div class="campo" style="margin-top:12px"><label>Note</label><input id="cNote"></div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE ENTRATA / USCITA -->
+<dialog id="dlgTr">
+  <form method="dialog">
+    <div class="dlg-h" id="dlgTrT">Nuovo movimento</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Tipo</label>
+        <div class="seg" id="tTipo">
+          <button type="button" data-v="entrata" class="on">⬇ Entrata</button>
+          <button type="button" data-v="uscita">⬆ Uscita</button>
+          <button type="button" data-v="trasferimento">⇄ Trasferimento</button>
+        </div></div>
+      <div class="grid2">
+        <div class="campo"><label>Data</label><input type="date" id="tData"></div>
+        <div class="campo"><label>Importo (€) *</label><input type="number" step="0.01" id="tImp" required placeholder="0.00"></div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label id="tContoLab">Conto *</label><select id="tConto" required></select></div>
+        <div class="campo" id="campoCat"><label>Categoria</label>
+          <input id="tCat" list="listaCatMov" placeholder="Es. Spesa, Stipendio">
+          <datalist id="listaCatMov"></datalist></div>
+        <div class="campo" id="campoA" style="display:none"><label>Dove arrivano *</label>
+          <select id="tA"></select></div>
+      </div>
+      <div class="hint" id="tHint" style="margin:-4px 0 12px"></div>
+      <div class="campo"><label>Descrizione</label><input id="tNote" placeholder="Es. spesa settimanale Lidl"></div>
+      <div class="campo" id="campoInterno">
+        <label style="display:flex;gap:9px;align-items:center;cursor:pointer">
+          <input type="checkbox" id="tInterno" style="width:auto;margin:0">
+          <span>Non contarlo fra le entrate e le uscite del mese</span></label>
+        <div class="hint">Da usare per i soldi che avevi già da prima, o per giri di denaro tuoi:
+          il saldo del conto cambia, ma il risparmio del mese resta veritiero.</div>
+      </div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE RICORRENTE -->
+<dialog id="dlgRic">
+  <form method="dialog">
+    <div class="dlg-h" id="dlgRicT">Nuova spesa ricorrente</div>
+    <div class="dlg-b">
+      <div class="campo"><label>Nome *</label><input id="rNome" required placeholder="Es. Affitto, Netflix, Bolletta luce"></div>
+      <div class="campo"><label>Tipo</label>
+        <div class="seg" id="rTipo">
+          <button type="button" data-v="uscita" class="on">⬆ Uscita</button>
+          <button type="button" data-v="entrata">⬇ Entrata</button>
+        </div></div>
+      <div class="grid2">
+        <div class="campo"><label>Importo (€) *</label><input type="number" step="0.01" id="rImp" required placeholder="0.00"></div>
+        <div class="campo"><label>Giorno del mese</label><input type="number" min="1" max="31" id="rGiorno" value="1"></div>
+      </div>
+      <div class="grid2">
+        <div class="campo"><label>Conto *</label><select id="rConto" required></select></div>
+        <div class="campo"><label>Categoria</label><input id="rCat" list="listaCatMov" placeholder="Es. Casa"></div>
+      </div>
+      <div class="hint">Ogni mese te la ritrovi tra quelle da confermare: la registri con un clic, non la riscrivi.</div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODALE BUDGET -->
+<dialog id="dlgBud">
+  <form method="dialog">
+    <div class="dlg-h">Budget mensile per categoria</div>
+    <div class="dlg-b">
+      <div class="hint" style="margin-bottom:14px">Quanto vuoi spendere al massimo ogni mese. Lascia vuoto per non mettere alcun tetto.</div>
+      <div id="budCampi"></div>
+      <div class="campo" style="border-top:1px solid var(--line);padding-top:12px">
+        <label>Aggiungi un tetto per un'altra categoria</label>
+        <div class="grid2">
+          <input id="budNuovaCat" placeholder="Nome categoria">
+          <input type="number" step="1" id="budNuovoImp" placeholder="Tetto €">
+        </div>
+      </div>
+    </div>
+    <div class="dlg-f">
+      <button class="btn" value="annulla" formnovalidate>Annulla</button>
+      <button class="btn primary" value="ok">Salva</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* ==========================================================
+   STATO
+   ========================================================== */
+const NOME_FILE = "dati-investimenti.json";
+const CHIAVE_BACKUP = "investimenti-backup";
+const VUOTO = () => ({
+  versione:2, aggiornato:null,
+  piattaforme:[],               // investimenti
+  conti:[],                     // conti bancari, carte, contanti
+  movimentiConto:[],            // entrate e uscite
+  categorie:{ entrata:["Stipendio","Extra","Rimborso","Regalo"],
+              uscita:["Casa","Spesa","Bollette","Auto","Svago","Salute","Investimenti","Altro"] },
+  ricorrenti:[],                // spese/entrate fisse
+  budget:{},                    // tetto mensile per categoria di uscita
+  spostamenti:[],               // monete passate da un portafoglio all'altro
+  regoleCat:[],                 // parola nella descrizione → categoria, imparate importando
+  coloriCat:{},                 // categoria → {tinta, opacita}
+  giornoInizioMese:1,           // da che giorno comincia il mese contabile (1 = mese solare)
+  cambioUsd:1.08,               // quanti dollari vale 1 euro (EUR/USD)
+  cambioUsdData:null
+});
+let dati = VUOTO();
+let handle = null;              // handle del file collegato
+let vistaCorrente = { sezione:"inv", tipo:"home", id:null, tab:"movimenti" };
+let meseVista = null;   // periodo mostrato nella sezione conti (impostato all'avvio)
+let modifica = null;            // riferimento all'elemento in modifica
+let timerSalva = null;
+let scritturaBloccata = false;   // il file non si e' letto: meglio non scriverci sopra dati vecchi
+let collegamentoChiesto = false; // per non ripetere la richiesta a ogni modifica
+
+/* ---- annulla / rifai: dieci passi indietro, finche' l'app resta aperta ---- */
+const MAX_PASSI = 10;
+let statoPrec = null;            // com'erano i dati prima dell'ultima modifica
+let cronologia = [];             // passi che si possono annullare
+let futuro = [];                 // passi annullati, che si possono rifare
+
+/* guarda cosa e' cambiato e lo dice a parole */
+function descriviCambio(prima, dopo){
+  let a, b;
+  try{ a = JSON.parse(prima); b = dopo; }catch(e){ return "modifica"; }
+  const conta = d => ({
+    movimenti: (d.movimentiConto||[]).length,
+    conti: (d.conti||[]).length,
+    piattaforme: (d.piattaforme||[]).length,
+    movPiat: (d.piattaforme||[]).reduce((s,p)=>s+(p.movimenti||[]).length,0),
+    operazioni: (d.piattaforme||[]).reduce((s,p)=>s+(p.operazioni||[]).length,0),
+    posizioni: (d.piattaforme||[]).reduce((s,p)=>s+(p.posizioni||[]).length,0),
+    spostamenti: (d.spostamenti||[]).length,
+    ricorrenti: (d.ricorrenti||[]).length
+  });
+  const x = conta(a), y = conta(b);
+  const nomi = {
+    movimenti:["movimento del conto","movimenti del conto"], conti:["conto","conti"],
+    piattaforme:["piattaforma","piattaforme"], movPiat:["deposito o prelievo","depositi e prelievi"],
+    operazioni:["operazione","operazioni"], posizioni:["moneta","monete"],
+    spostamenti:["spostamento di monete","spostamenti di monete"], ricorrenti:["ricorrente","ricorrenti"]};
+  for(const k in x){
+    const d = y[k] - x[k];
+    if(d !== 0){
+      const n = Math.abs(d);
+      return `${n} ${nomi[k][n === 1 ? 0 : 1]} in ${d > 0 ? "più" : "meno"}`;
+    }
+  }
+  const diverso = (k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]);
+  if(diverso("piattaforme")) return "modifica agli investimenti";
+  if(diverso("movimentiConto") || diverso("conti")) return "modifica ai conti";
+  if(diverso("budget")) return "modifica al budget";
+  if(diverso("categorie") || diverso("coloriCat")) return "modifica alle categorie";
+  if(diverso("regoleCat")) return "modifica alle regole";
+  if(diverso("giornoInizioMese")) return "cambio inizio del mese";
+  if(diverso("cambioUsd")) return "cambio euro/dollaro";
+  return "modifica";
+}
+function segnaPasso(){
+  if(statoPrec == null){ statoPrec = JSON.stringify(dati); return; }
+  const etichetta = descriviCambio(statoPrec, dati);
+  cronologia.push({dati: statoPrec, etichetta});
+  if(cronologia.length > MAX_PASSI) cronologia.shift();
+  futuro = [];                      // una nuova modifica cancella la strada in avanti
+  statoPrec = JSON.stringify(dati);
+  aggiornaFrecce();
+}
+function aggiornaFrecce(){
+  const a = $("#btnAnnulla"), r = $("#btnRifai");
+  if(!a || !r) return;
+  a.disabled = !cronologia.length;
+  r.disabled = !futuro.length;
+  a.title = cronologia.length
+    ? `Annulla: ${cronologia[cronologia.length-1].etichetta}  (${cronologia.length} pass${cronologia.length===1?"o":"i"} indietro)`
+    : "Niente da annullare";
+  r.title = futuro.length ? `Rifai: ${futuro[futuro.length-1].etichetta}` : "Niente da rifare";
+}
+function applicaPasso(passo){
+  dati = normalizza(JSON.parse(passo.dati));
+  statoPrec = JSON.stringify(dati);
+  if(!meseVista) meseVista = periodoDi(oggi());
+  salvaSubito();                    // scrive sul file senza creare un altro passo
+  render();
+  aggiornaFrecce();
+}
+function annulla(){
+  if(!cronologia.length) return;
+  const passo = cronologia.pop();
+  futuro.push({dati: JSON.stringify(dati), etichetta: passo.etichetta});
+  applicaPasso(passo);
+  toast("Annullato: " + passo.etichetta);
+}
+function rifai(){
+  if(!futuro.length) return;
+  const passo = futuro.pop();
+  cronologia.push({dati: JSON.stringify(dati), etichetta: passo.etichetta});
+  applicaPasso(passo);
+  toast("Rifatto: " + passo.etichetta);
+}
+document.addEventListener("keydown", e=>{
+  if(!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if(k === "z" && !e.shiftKey){ e.preventDefault(); annulla(); }
+  else if(k === "y" || (k === "z" && e.shiftKey)){ e.preventDefault(); rifai(); }
+});
+
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const oggi = () => { const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = n => new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(n||0);
+const soldi = (n, v) => new Intl.NumberFormat("it-IT",
+  {style:"currency", currency: v==="USD" ? "USD" : "EUR", currencyDisplay:"narrowSymbol"}).format(n||0);
+const simb = v => v==="USD" ? "$" : "€";
+
+/* prezzi molto piccoli: 0,00000432 diventa 0,0₅432 (0, poi 5 zeri, poi 432) */
+const PEDICI = "₀₁₂₃₄₅₆₇₈₉";
+const pedice = k => String(k).split("").map(c=>PEDICI[+c]).join("");
+function prezzoBreve(n){
+  const x = +n || 0, v = Math.abs(x);
+  if(v === 0) return "0,00";
+  if(v >= 1)    return x.toLocaleString("it-IT",{minimumFractionDigits:2, maximumFractionDigits:2});
+  if(v >= 0.01) return x.toLocaleString("it-IT",{minimumFractionDigits:2, maximumFractionDigits:4});
+  const exp = Math.floor(Math.log10(v));          // 4,32e-6 → -6
+  const zeri = -exp - 1;                          // quanti zeri dopo la virgola
+  let cifre = String(Math.round(v * Math.pow(10, -exp + 3))).replace(/0+$/, "") || "0";
+  return (x < 0 ? "-" : "") + "0,0" + pedice(zeri) + cifre;
+}
+const prezzoEsteso = n => (+n||0).toLocaleString("it-IT",{maximumFractionDigits:12});
+/* cella di prezzo: forma corta leggibile, numero intero nel suggerimento */
+function cellaPrezzo(n, val){
+  const breve = prezzoBreve(n) + " " + simb(val);
+  const v = Math.abs(+n||0);
+  if(v === 0 || v >= 0.01) return breve;
+  return `<span title="${prezzoEsteso(n)} ${simb(val)}"
+    style="border-bottom:1px dotted var(--txt2);cursor:help">${breve}</span>`;
+}
+/* conversione fra le due valute che l'app conosce */
+const inEur = (n, v) => v==="USD" ? (+n||0)/(+dati.cambioUsd||1.08) : (+n||0);
+const conv = (n, da, a) => {
+  const e = inEur(n, da);
+  return a === "USD" ? e * (+dati.cambioUsd||1.08) : e;
+};
+const valPiat = p => (p && p.valuta === "USD") ? "USD" : "EUR";
+/* valuta con cui si sta guardando la schermata: euro ovunque, tranne dentro una piattaforma in dollari */
+let valutaVista = "EUR";
+const fmt = n => soldi(n, valutaVista);
+const dataIt = d => d ? d.split("-").reverse().join("/") : "—";
+const segno = n => (n>0?"pos":n<0?"neg":"");
+
+/* dati vecchi o incompleti → struttura sempre completa */
+function normalizza(j){
+  const base = VUOTO();
+  if(!j || typeof j !== "object") return base;
+  const out = {...base, ...j};
+  out.versione = 2;
+  ["piattaforme","conti","movimentiConto","ricorrenti","spostamenti"].forEach(k=>{
+    if(!Array.isArray(out[k])) out[k] = [];
+  });
+  out.categorie = {
+    entrata: Array.isArray(out.categorie?.entrata) ? out.categorie.entrata : base.categorie.entrata,
+    uscita:  Array.isArray(out.categorie?.uscita)  ? out.categorie.uscita  : base.categorie.uscita
+  };
+  if(!out.budget || typeof out.budget !== "object") out.budget = {};
+  if(!(+out.cambioUsd > 0)) out.cambioUsd = 1.08;
+  if(!Array.isArray(out.regoleCat)) out.regoleCat = [];
+  if(!out.coloriCat || typeof out.coloriCat !== "object") out.coloriCat = {};
+  out.giornoInizioMese = Math.min(28, Math.max(1, +out.giornoInizioMese || 1));
+  out.piattaforme.forEach(p=>{
+    if(!Array.isArray(p.movimenti)) p.movimenti = [];
+    if(!Array.isArray(p.operazioni)) p.operazioni = [];
+    if(!Array.isArray(p.posizioni)) p.posizioni = [];
+    if(!Array.isArray(p.allocazioni)) p.allocazioni = [];
+    if(!Array.isArray(p.storicoValore)) p.storicoValore = [];
+    if(p.modalita !== "portafoglio") p.modalita = "operazioni";
+  });
+  return out;
+}
+
+/* ==========================================================
+   CALCOLI
+   ========================================================== */
+/* --- portafoglio: quantita x prezzo aggiornato a mano --- */
+const portafoglio = p => p.modalita === "portafoglio";
+function valorePosizione(x, val){ return (+x.quantita||0) * conv(x.prezzo, x.valutaPrezzo, val||"EUR"); }
+/* uno dei due basta: costo totale e prezzo medio si ricavano a vicenda */
+function costoPosizione(x, val){
+  const a = val||"EUR";
+  if(x.costo != null && x.costo !== "") return conv(x.costo, x.valutaPrezzo, a);
+  if(x.prezzoMedio) return conv((+x.prezzoMedio||0) * (+x.quantita||0), x.valutaPrezzo, a);
+  return 0;
+}
+function prezzoMedio(x){
+  if(x.prezzoMedio) return +x.prezzoMedio||0;
+  const q = +x.quantita||0;
+  return (q && x.costo) ? (+x.costo||0)/q : 0;
+}
+function valorePortafoglio(p, val){
+  return (p.posizioni||[]).reduce((s,x)=> s + valorePosizione(x, val||"EUR"), 0);
+}
+
+/* rivalutazioni note nel tempo: ogni volta che aggiorni i prezzi resta un punto */
+function puntiValore(p, val){
+  const a = val||"EUR", da = valPiat(p);
+  /* la liquidita' si conta qui a mano: chiamare calcola() manderebbe le due funzioni in tondo */
+  const dep = p.movimenti.filter(m=>m.tipo==="deposito").reduce((s,m)=>s+conv(m.importo, da, a),0);
+  const pre = p.movimenti.filter(m=>m.tipo==="prelievo").reduce((s,m)=>s+conv(m.importo, da, a),0);
+  const liq = dep - pre - investito(p, a);           // la parte non investita non e' ne guadagno ne perdita
+  const st = (p.storicoValore||[]).map(x=>({data:x.data, valore:conv(x.valore, valPiat(p), a) + liq}))
+    .sort((x,y)=>x.data.localeCompare(y.data));
+  const dataOra = p.prezziAggiornati || oggi();
+  const valOra = valorePortafoglio(p, a) + liq;
+  const i = st.findIndex(x=>x.data === dataOra);
+  if(i >= 0) st[i] = {data:dataOra, valore:valOra}; else st.push({data:dataOra, valore:valOra});
+  return st.sort((a,b)=>a.data.localeCompare(b.data));
+}
+/* guadagno maturato tra un aggiornamento prezzi e il successivo, al netto dei versamenti */
+/* quanto avevi gia' qui dentro prima di cominciare a registrare i movimenti */
+const partenzaPiat = (p, val) => conv(+p.valoreIniziale || 0, valPiat(p), val || "EUR");
+
+function rivalutazioni(p, val){
+  if(!portafoglio(p) || !(p.posizioni||[]).length) return [];
+  const a = val||"EUR";
+  const versati = p.movimenti.reduce((s,m)=> s + (m.tipo==="deposito"?1:-1)*conv(m.importo, valPiat(p), a), 0);
+  const speso = (p.posizioni||[]).reduce((s,x)=> s + costoPosizione(x, a), 0);
+  /* il guadagno e' la salita del mercato, non tutto il valore:
+     si parte da quello che c'era gia', o da quanto hai speso */
+  let precVal = partenzaPiat(p, a) || ((versati > 0.005) ? 0 : speso);
+  let precData = "0000-00-00";
+  return puntiValore(p, a).map(pt=>{
+    const versato = p.movimenti
+      .filter(m=> m.data && m.data > precData && m.data <= pt.data)
+      .reduce((s,m)=> s + (m.tipo==="deposito"?1:-1)*conv(m.importo, valPiat(p), a), 0);
+    const g = pt.valore - (precVal + versato);
+    precVal = pt.valore; precData = pt.data;
+    return {data:pt.data, guadagno:g};
+  });
+}
+
+/* val = valuta in cui si vogliono i numeri; i dati sono scritti nella valuta della piattaforma */
+/* quanto di quello che hai versato e' gia' finito dentro le monete */
+function investito(p, val){
+  return (p.allocazioni||[]).reduce((s,x)=> s + conv(x.importo, valPiat(p), val||"EUR"), 0);
+}
+function calcola(p, val){
+  const a = val || "EUR", da = valPiat(p);
+  const dep = p.movimenti.filter(m=>m.tipo==="deposito").reduce((s,m)=>s+conv(m.importo, da, a),0);
+  const pre = p.movimenti.filter(m=>m.tipo==="prelievo").reduce((s,m)=>s+conv(m.importo, da, a),0);
+  if(portafoglio(p)){
+    const monete = valorePortafoglio(p, a);
+    const liquido = dep - pre - investito(p, a);      // versato ma ancora fermo
+    const capitale = monete + liquido;
+    const costoTot = (p.posizioni||[]).reduce((s,x)=> s + costoPosizione(x, a), 0);
+    const partenza = partenzaPiat(p, a);              // quello che c'era gia' prima di registrare
+    /* il metro di paragone: quello che c'era + quello che hai versato;
+       se non hai ne l'uno ne l'altro, vale quanto hai speso per le monete */
+    const versatoNetto = dep - pre;
+    let base = partenza + versatoNetto;
+    if(base <= 0.005) base = costoTot;
+    const noto = base > 0.005;
+    const pnl = noto ? capitale - base : 0;
+    const ultimo = rivalutazioni(p, a).slice(-1)[0];
+    return {dep, pre, pnl, capitale, monete, liquido, costoTot, base, partenza, pnlNoto: noto,
+            ultimaVariazione: ultimo ? ultimo.guadagno : 0,
+            roi: base > 0 ? (pnl/base)*100 : 0,
+            nOp: (p.posizioni||[]).length, winrate: 0};
+  }
+  const pnl = p.operazioni.reduce((s,o)=>s+conv(o.risultato, da, a),0);
+  const vinte = p.operazioni.filter(o=>+o.risultato>0).length;
+  return {
+    dep, pre, pnl,
+    capitale: dep - pre + pnl,
+    roi: dep>0 ? (pnl/dep)*100 : 0,
+    nOp: p.operazioni.length,
+    winrate: p.operazioni.length ? (vinte/p.operazioni.length)*100 : 0
+  };
+}
+function totali(){
+  return dati.piattaforme.reduce((t,p)=>{
+    const c = calcola(p, "EUR");
+    t.dep+=c.dep; t.pre+=c.pre; t.pnl+=c.pnl; t.capitale+=c.capitale; return t;
+  }, {dep:0,pre:0,pnl:0,capitale:0});
+}
+
+/* ==========================================================
+   PERSISTENZA — file collegato + backup locale
+   ========================================================== */
+function stato(cls, testo){
+  $("#dot").className = "dot " + cls;
+  $("#statoTxt").textContent = testo;
+  $("#statoBox").classList.toggle("allarme", cls === "err" || (cls === "warn" && !handle));
+}
+function azioneStato(){
+  if(TELEFONO){ toast("I dati stanno su questo telefono. Fai spesso il backup su Drive dal menu ☰"); return; }
+  if(!handle) collegaFile();
+  else if(scritturaBloccata) $("#btnRicarica").onclick();
+  else toast("Tutto collegato: " + handle.name);
+}
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove("on"), 2200);
+}
+
+/* --- mini IndexedDB per ricordare il file tra un avvio e l'altro --- */
+function idb(modo, azione){
+  return new Promise(res=>{
+    try{
+      const req = indexedDB.open("investimenti-db", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("kv");
+      req.onerror = () => res(null);
+      req.onsuccess = () => {
+        try{
+          const tx = req.result.transaction("kv", modo);
+          const r = azione(tx.objectStore("kv"));
+          tx.oncomplete = () => res(r ? r.result : true);
+          tx.onerror = () => res(null);
+        }catch(e){ res(null); }
+      };
+    }catch(e){ res(null); }
+  });
+}
+const salvaHandle = h => idb("readwrite", st => st.put(h, "file"));
+const leggiHandle = () => idb("readonly", st => st.get("file"));
+
+/* sul telefono niente file collegato: i dati stanno nella memoria del telefono */
+const TELEFONO = matchMedia("(pointer:coarse)").matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+function supportoFile(){ return !TELEFONO && "showSaveFilePicker" in window; }
+
+async function collegaFile(){
+  if(!supportoFile()){
+    alert("Il tuo browser non supporta il salvataggio automatico su file.\n\nApri questa app con Google Chrome o Microsoft Edge.\nNel frattempo i dati restano salvati nel browser e puoi usare Esporta/Importa.");
+    return;
+  }
+  try{
+    const percorso = await window.showSaveFilePicker({
+      suggestedName: NOME_FILE,
+      types:[{description:"Dati investimenti", accept:{"application/json":[".json"]}}]
+    });
+    // se il file scelto contiene già dati, li carichiamo invece di sovrascriverli
+    const f = await percorso.getFile();
+    if(f.size > 0){
+      const testo = await f.text();
+      try{
+        const j = JSON.parse(testo);
+        if(j && Array.isArray(j.piattaforme)){
+          if(dati.piattaforme.length && !confirm("Il file contiene già dei dati.\n\nOK = carico i dati del file (i dati a schermo vengono sostituiti)\nAnnulla = tengo i dati a schermo e sovrascrivo il file"))
+            { /* tiene i dati a schermo */ }
+          else dati = normalizza(j);
+        }
+      }catch(e){}
+    }
+    handle = percorso;
+    scritturaBloccata = false;
+    collegamentoChiesto = false;
+    await salvaHandle(handle);
+    await salvaSubito();
+    render();
+    toast("File collegato ✔");
+  }catch(e){ if(e.name!=="AbortError") toast("Collegamento annullato"); }
+}
+
+async function riprendiFile(){
+  if(!supportoFile()) return false;
+  const h = await leggiHandle();
+  if(!h) return false;
+  try{
+    const perm = await h.queryPermission({mode:"readwrite"});
+    if(perm !== "granted"){ handle = h; return "permesso"; }
+    const f = await h.getFile();
+    const testo = await f.text();
+    if(testo.trim()){
+      const j = JSON.parse(testo);
+      if(j && Array.isArray(j.piattaforme)) dati = normalizza(j);
+    }
+    handle = h;
+    return true;
+  }catch(e){ return false; }
+}
+
+async function riconnetti(){
+  if(!handle) return false;
+  try{
+    const perm = await handle.requestPermission({mode:"readwrite"});
+    if(perm !== "granted"){ stato("warn","Consenti l'accesso al file per salvare"); return false; }
+    const f = await handle.getFile();
+    const testo = await f.text();
+    let cambiato = false;
+    if(testo.trim()){
+      const j = JSON.parse(testo);
+      if(j && Array.isArray(j.piattaforme)){
+        cambiato = JSON.stringify(j) !== JSON.stringify(dati);
+        dati = normalizza(j);
+      }
+    }
+    scritturaBloccata = false;
+    stato("ok","Collegato a " + handle.name);
+    if(cambiato) render();          // ridisegna solo se il file conteneva qualcosa di diverso
+    return true;
+  }catch(e){
+    scritturaBloccata = true;       // finche' non si rilegge, il file resta intoccato
+    stato("err","File non letto — usa ☰ Ricarica dal file");
+    return false;
+  }
+}
+
+async function salvaSubito(){
+  dati.aggiornato = new Date().toISOString();
+  try{ localStorage.setItem(CHIAVE_BACKUP, JSON.stringify(dati)); }catch(e){}
+  if(scritturaBloccata){
+    stato("err","Non salvo sul file: prima ricollegalo");
+    return;
+  }
+  if(!handle && TELEFONO){ stato("ok","Salvato sul telefono"); return; }
+  if(!handle){ stato("warn","Salvato nel browser (file non collegato)"); return; }
+  try{
+    const w = await handle.createWritable();
+    await w.write(JSON.stringify(dati, null, 2));
+    await w.close();
+    const ora = new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+    stato("ok","Salvato alle " + ora);
+  }catch(e){
+    stato("err","Errore salvataggio");
+    console.error(e);
+  }
+}
+function salva(){                       // salvataggio automatico con piccolo ritardo
+  segnaPasso();                         // prima di tutto: fotografia di com'era
+  /* se il file non e' collegato, lo si chiede ORA: siamo appena dopo un clic,
+     l'unico momento in cui il browser lascia aprire la finestra di scelta */
+  if(!handle && supportoFile() && !collegamentoChiesto){
+    collegamentoChiesto = true;
+    try{ localStorage.setItem(CHIAVE_BACKUP, JSON.stringify(dati)); }catch(e){}
+    toast("Collega il file per salvare le modifiche");
+    collegaFile();
+    return;
+  }
+  clearTimeout(timerSalva);
+  stato("warn","Salvataggio…");
+  timerSalva = setTimeout(salvaSubito, 350);
+}
+
+/* --- riconnessione silenziosa: al primo clic sulla pagina, senza banner --- */
+function attendiGesto(){
+  const azione = async () => {
+    document.removeEventListener("pointerdown", azione, true);
+    const fatto = await riconnetti();
+    if(!fatto) setTimeout(()=> document.addEventListener("pointerdown", azione, true), 400);
+  };
+  document.addEventListener("pointerdown", azione, true);
+}
+
+/* ==========================================================
+   RENDER
+   ========================================================== */
+function render(){
+  if(!meseVista) meseVista = periodoDi(oggi());
+  const sez = vistaCorrente.sezione || "inv";
+  $("#secInv").classList.toggle("on", sez === "inv");
+  $("#secCon").classList.toggle("on", sez === "conti");
+  if(sez === "conti") renderConti();
+  else if(vistaCorrente.tipo === "home") renderHome();
+  else renderDettaglio();
+}
+
+function renderHome(){
+  valutaVista = "EUR";
+  const t = totali();
+  const cards = dati.piattaforme.map(p=>{
+    const c = calcola(p);
+    return `<div class="pcard" onclick="apri('${p.id}')">
+      <div class="nome">${esc(p.nome)}</div>
+      <div class="cat">${esc(p.categoria||"—")}${valPiat(p)==="USD"?" · in dollari":""}</div>
+      <div class="cap">${eur(c.capitale)}</div>
+      <div class="riga"><span>Depositato</span><b>${eur(c.dep)}</b></div>
+      <div class="riga"><span>Prelevato</span><b>${eur(c.pre)}</b></div>
+      <div class="riga"><span>Guadagno</span><b class="${segno(c.pnl)}">${c.pnl>0?"+":""}${eur(c.pnl)}</b></div>
+      <div class="riga"><span>${portafoglio(p)?`Monete in portafoglio`:`Rendimento`}</span>
+        <b class="${portafoglio(p)?"":segno(c.pnl)}">${portafoglio(p)?c.nOp:`${c.roi>0?"+":""}${c.roi.toFixed(1)}%`}</b></div>
+    </div>`;
+  }).join("");
+
+  $("#vista").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="lab">Capitale investito</div><div class="val">${eur(t.capitale)}</div>
+        <div class="sub">${dati.piattaforme.length} piattaform${dati.piattaforme.length===1?"a":"e"}${
+          dati.conti.length ? ` · patrimonio totale ${eur(t.capitale + liquidita())}` : ""}</div></div>
+      <div class="kpi"><div class="lab">Totale depositato</div><div class="val">${eur(t.dep)}</div></div>
+      <div class="kpi"><div class="lab">Totale prelevato</div><div class="val">${eur(t.pre)}</div></div>
+      <div class="kpi"><div class="lab">Guadagno netto</div>
+        <div class="val ${segno(t.pnl)}">${t.pnl>0?"+":""}${eur(t.pnl)}</div>
+        <div class="sub ${segno(t.pnl)}">${t.dep>0 ? (t.pnl/t.dep*100>0?"+":"")+(t.pnl/t.dep*100).toFixed(1)+"% sul depositato" : "—"}</div></div>
+    </div>
+    <div class="sec-head"><h2>Le tue piattaforme</h2><div class="spacer"></div>
+      ${dati.piattaforme.length ? `<button class="btn sm" onclick="nuovoTr('trasferimento')">⇄ Trasferimento</button>` : ""}
+      <button class="btn primary sm" onclick="nuovaPiattaforma()">+ Aggiungi piattaforma</button></div>
+    ${dati.piattaforme.length ? `<div class="cards">${cards}</div>`
+      : `<div class="vuoto">Nessuna piattaforma. Aggiungi il primo sito di investimento per iniziare.</div>`}
+    ${dati.piattaforme.length ? `<div style="height:24px"></div>${boxAndamento(dati.piattaforme,"Andamento del capitale totale")}` : ""}`;
+  attivaGrafico();
+}
+
+/* aggiunge un guadagno per ogni giorno non ancora registrato, fino a oggi */
+function maturaInteressi(p){
+  const i = p.interesse;
+  if(!i || !i.dal || !(+i.importo)) return 0;
+  const gia = new Set(p.operazioni.filter(o=>o.auto).map(o=>o.data));
+  const fine = oggi();
+  let d = i.ultimo ? giornoDopo(i.ultimo) : i.dal;
+  let n = 0;
+  while(d <= fine && n < 4000){
+    if(!gia.has(d)){
+      p.operazioni.push({id:uid(), data:d, asset:"Interessi", direzione:"-",
+        prezzoIngresso:null, prezzoUscita:null, quantita:null,
+        risultato:+i.importo, note:"rendimento giornaliero", auto:true});
+      n++;
+    }
+    i.ultimo = d;
+    d = giornoDopo(d);
+  }
+  return n;
+}
+function giornoDopo(k){
+  const [a,m,g] = k.split("-").map(Number);
+  return new Date(Date.UTC(a, m-1, g+1)).toISOString().slice(0,10);
+}
+
+function renderDettaglio(){
+  const p = dati.piattaforme.find(x=>x.id===vistaCorrente.id);
+  if(!p){ vistaCorrente={tipo:"home"}; return render(); }
+  const nuoviG = maturaInteressi(p);
+  if(nuoviG){ salva(); toast(`Aggiunt${nuoviG===1?"o":"i"} ${nuoviG} giorn${nuoviG===1?"o":"i"} di rendimento`); }
+  valutaVista = valPiat(p);              // tutto quello che segue parla questa valuta
+  const c = calcola(p, valutaVista);
+  const tab = vistaCorrente.tab;
+
+  const movimenti = [...p.movimenti].sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+  const operazioni = [...p.operazioni].sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+
+  const tblMov = movimenti.length ? `<div class="tbox"><table>
+    <thead><tr><th>Data</th><th>Tipo</th><th class="num">Importo</th><th>Conto</th><th>Note</th><th></th></tr></thead>
+    <tbody>${movimenti.map(m=>`<tr>
+      <td>${dataIt(m.data)}</td>
+      <td><span class="pill ${m.tipo==="deposito"?"dep":"pre"}">${m.tipo==="deposito"?"Deposito":"Prelievo"}</span></td>
+      <td class="num ${m.tipo==="deposito"?"pos":"neg"}">${m.tipo==="deposito"?"+":"−"}${fmt(m.importo)}</td>
+      <td>${m.trasf ? `<span class="pill link">⇄</span> ` : ""}${m.contoId
+        ? esc(nomeConto(m.contoId)) : `<span style="color:var(--txt2)">—</span>`}</td>
+      <td class="note-cell">${esc(m.note||"")}</td>
+      <td><div class="azioni">
+        <button class="icon" title="${m.trasf?"Modifica il trasferimento":"Modifica"}"
+          onclick="${m.trasf?`apriTrasferimento('${m.trasf}')`:`modMovimento('${m.id}')`}">✎</button>
+        <button class="icon del" title="${m.trasf?"Elimina il trasferimento (tutte e due le metà)":"Elimina"}"
+          onclick="${m.trasf?`eliminaTrasf('${m.trasf}')`:`delMovimento('${m.id}')`}">🗑</button></div></td>
+    </tr>`).join("")}</tbody></table></div>`
+    : `<div class="vuoto">Nessun movimento registrato.</div>`;
+
+  /* --- posizioni (portafoglio cripto) --- */
+  const posizioni = [...(p.posizioni||[])].sort((a,b)=> valorePosizione(b, valutaVista) - valorePosizione(a, valutaVista));
+  const totPort = valorePortafoglio(p, valutaVista);
+  const tblPos = posizioni.length ? `<div class="tbox"><table>
+    <thead><tr><th>Moneta</th><th class="num">Quantità</th><th class="num">Prezzo medio</th><th class="num">Prezzo ora</th>
+      <th class="num">Valore</th><th class="num">Peso</th><th class="num">Speso</th><th class="num">Guadagno</th><th></th></tr></thead>
+    <tbody>${posizioni.map(x=>{
+      const v = valorePosizione(x, valutaVista), sp = costoPosizione(x, valutaVista), g = sp ? v - sp : null;
+      const medio = prezzoMedio(x);
+      return `<tr>
+        <td><b>${esc(x.simbolo||"—")}</b>${x.nome?` <span style="color:var(--txt2)">${esc(x.nome)}</span>`:""}</td>
+        <td class="num">${(+x.quantita||0).toLocaleString("it-IT",{maximumFractionDigits:8})}</td>
+        <td class="num" style="color:var(--txt2)">${medio?cellaPrezzo(medio, x.valutaPrezzo):"—"}</td>
+        <td class="num">${cellaPrezzo(x.prezzo, x.valutaPrezzo)}${(x.valutaPrezzo||"EUR")!==valutaVista
+          ? `<div style="font-size:11.5px;color:var(--txt2)">${cellaPrezzo(conv(x.prezzo, x.valutaPrezzo, valutaVista), valutaVista)}</div>` : ""}</td>
+        <td class="num"><b>${fmt(v)}</b></td>
+        <td class="num" style="color:var(--txt2)">${totPort?(v/totPort*100).toFixed(1):0}%</td>
+        <td class="num">${sp?fmt(sp):"—"}</td>
+        <td class="num ${g===null?"":segno(g)}">${g===null?"—":
+          `<b>${g>0?"+":""}${fmt(g)}</b> <span style="font-size:12px;opacity:.8">${g>0?"+":""}${(g/sp*100).toFixed(1)}%</span>`}</td>
+        <td><div class="azioni">
+          <button class="icon" title="Modifica" onclick="modPosizione('${x.id}')">✎</button>
+          <button class="icon del" title="Elimina" onclick="delPosizione('${x.id}')">🗑</button></div></td>
+      </tr>`;}).join("")}
+      ${(()=>{ const spTot = posizioni.reduce((t,x)=>t+costoPosizione(x, valutaVista),0), gTot = totPort - spTot;
+        return `${Math.abs(c.liquido||0) > 0.004 ? `<tr>
+          <td><b>Liquidità</b> <span style="color:var(--txt2)">da investire</span></td>
+          <td class="num">—</td><td class="num">—</td><td class="num">—</td>
+          <td class="num"><b>${fmt(c.liquido)}</b></td>
+          <td class="num" style="color:var(--txt2)">${c.capitale?(c.liquido/c.capitale*100).toFixed(1):0}%</td>
+          <td class="num">—</td><td class="num">—</td><td></td></tr>` : ""}
+        <tr style="background:rgba(127,127,127,.06)"><td><b>Totale</b></td><td></td><td></td><td></td>
+        <td class="num"><b>${fmt(totPort)}</b></td><td></td>
+        <td class="num">${spTot?`<b>${fmt(spTot)}</b>`:""}</td>
+        <td class="num">${spTot?`<b class="${segno(gTot)}">${gTot>0?"+":""}${fmt(gTot)}</b>
+          <span style="font-size:12px;opacity:.8">${gTot>0?"+":""}${(gTot/spTot*100).toFixed(1)}%</span>`:""}</td><td></td></tr>`;})()}
+    </tbody></table></div>`
+    : `<div class="vuoto">Nessuna moneta in portafoglio. Aggiungi la prima con il pulsante qui sopra.</div>`;
+
+  const tblOp = operazioni.length ? `<div class="tbox"><table>
+    <thead><tr><th>Data</th><th>Asset</th><th>Dir.</th><th class="num">Ingresso</th><th class="num">Uscita</th>
+      <th class="num">Qtà</th><th class="num">Risultato</th><th>Note</th><th></th></tr></thead>
+    <tbody>${operazioni.map(o=>`<tr>
+      <td>${dataIt(o.data)}</td>
+      <td><b>${esc(o.asset||"—")}</b>${o.auto?` <span class="pill link" title="Aggiunta in automatico dal rendimento giornaliero">auto</span>`:""}</td>
+      <td>${o.direzione&&o.direzione!=="-" ? `<span class="pill ${o.direzione}">${o.direzione==="long"?"Long":"Short"}</span>` : "—"}</td>
+      <td class="num">${o.prezzoIngresso!==""&&o.prezzoIngresso!=null?o.prezzoIngresso:"—"}</td>
+      <td class="num">${o.prezzoUscita!==""&&o.prezzoUscita!=null?o.prezzoUscita:"—"}</td>
+      <td class="num">${o.quantita!==""&&o.quantita!=null?o.quantita:"—"}</td>
+      <td class="num ${segno(+o.risultato)}"><b>${+o.risultato>0?"+":""}${fmt(o.risultato)}</b></td>
+      <td class="note-cell">${esc(o.note||"")}</td>
+      <td><div class="azioni">
+        <button class="icon" title="Modifica" onclick="modOperazione('${o.id}')">✎</button>
+        <button class="icon del" title="Elimina" onclick="delOperazione('${o.id}')">🗑</button></div></td>
+    </tr>`).join("")}</tbody></table></div>`
+    : `<div class="vuoto">Nessuna operazione registrata. Qui costruisci il tuo trading journal.</div>`;
+
+  $("#vista").innerHTML = `
+    <button class="back" onclick="tornaHome()">← Tutte le piattaforme</button>
+    <div class="sec-head">
+      <div><h2 style="font-size:22px">${esc(p.nome)}</h2>
+        <div style="color:var(--txt2);font-size:13px">${esc(p.categoria||"—")} · ${esc(p.valuta||"EUR")}${
+          p.interesse ? ` · <b>${fmt(p.interesse.importo)} al giorno</b> dal ${dataIt(p.interesse.dal)}` : ""}${p.note?" · "+esc(p.note):""}</div></div>
+      <div class="spacer"></div>
+      <button class="btn sm" onclick="modPiattaforma('${p.id}')">Modifica</button>
+      <button class="btn sm danger" onclick="delPiattaforma('${p.id}')">Elimina</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="lab">${portafoglio(p)?"Valore del portafoglio":"Capitale attuale"}</div>
+        <div class="val">${fmt(c.capitale)}</div>
+        <div class="sub">${portafoglio(p)
+          ? (p.prezziAggiornati ? "prezzi aggiornati il " + dataIt(p.prezziAggiornati) : "prezzi mai aggiornati")
+          : "depositi − prelievi + guadagni"}</div></div>
+      ${portafoglio(p)
+        ? `<div class="kpi"><div class="lab">Nelle monete</div><div class="val">${fmt(c.monete)}</div>
+             <div class="sub">liquidi ancora da investire ${fmt(c.liquido)}</div></div>`
+        : `<div class="kpi"><div class="lab">Depositato</div><div class="val">${fmt(c.dep)}</div></div>`}
+      ${portafoglio(p)
+        ? `<div class="kpi"><div class="lab">Versato</div><div class="val">${fmt(c.dep - c.pre)}</div>
+             <div class="sub">${fmt(c.dep)} messi · ${fmt(c.pre)} ritirati</div></div>`
+        : `<div class="kpi"><div class="lab">Prelevato</div><div class="val">${fmt(c.pre)}</div></div>`}
+      <div class="kpi"><div class="lab">Guadagno</div>
+        ${portafoglio(p) && !c.pnlNoto
+          ? `<div class="val" style="color:var(--txt2)">—</div>
+             <div class="sub">indica quanto avevi già qui dentro:
+               <a onclick="modPiattaforma('${p.id}')" style="color:var(--acc);cursor:pointer">impostalo</a></div>`
+          : `<div class="val ${segno(c.pnl)}">${c.pnl>0?"+":""}${fmt(c.pnl)}</div>
+             <div class="sub">${portafoglio(p)
+               ? `${c.roi>0?"+":""}${c.roi.toFixed(1)}% su ${fmt(c.base)}${
+                   Math.abs(c.ultimaVariazione||0) > 0.004
+                     ? ` · <b class="${segno(c.ultimaVariazione)}">${c.ultimaVariazione>0?"+":""}${fmt(c.ultimaVariazione)}</b> dall'ultimo aggiornamento`
+                     : ""}`
+               : `${c.nOp} operazioni · ${c.winrate.toFixed(0)}% in positivo`}</div>`}</div>
+    </div>
+    <div class="tabs">
+      <button class="tab ${tab==="movimenti"?"on":""}" onclick="cambiaTab('movimenti')">Depositi e prelievi (${p.movimenti.length})</button>
+      ${portafoglio(p)
+        ? `<button class="tab ${tab==="operazioni"?"on":""}" onclick="cambiaTab('operazioni')">Portafoglio (${(p.posizioni||[]).length})</button>`
+        : `<button class="tab ${tab==="operazioni"?"on":""}" onclick="cambiaTab('operazioni')">Operazioni / Trade (${p.operazioni.length})</button>`}
+      <button class="tab ${tab==="andamento"?"on":""}" onclick="cambiaTab('andamento')">Andamento</button>
+    </div>
+    ${tab==="andamento" ? "" : `<div class="sec-head">
+      <div class="spacer"></div>
+      ${tab==="movimenti"
+        ? `<button class="btn sm" onclick="nuovoTr('trasferimento','p:${p.id}')">⇄ Trasferimento</button>
+           <button class="btn primary sm" onclick="nuovoMovimento()">+ Nuovo movimento</button>`
+        : portafoglio(p)
+          ? `${!c.pnlNoto && (p.posizioni||[]).length
+                ? `<button class="btn sm" onclick="partiDaQui()" title="Considera il valore di oggi come punto di partenza">⚑ Parti da qui</button>` : ""}
+             ${(p.posizioni||[]).length && portafogli().length>1
+                ? `<button class="btn sm" onclick="apriSposta()">⇄ Sposta moneta</button>` : ""}
+             <button class="btn sm" onclick="apriInvesti()">💶 Investi / vendi</button>
+             ${(p.posizioni||[]).length?`<button class="btn sm" onclick="aggiornaPrezzi()">↻ Aggiorna prezzi</button>`:""}
+             <button class="btn primary sm" onclick="nuovaPosizione()">+ Aggiungi moneta</button>`
+          : `<button class="btn primary sm" onclick="nuovaOperazione()">+ Nuova operazione</button>`}
+    </div>`}
+    ${tab==="movimenti" ? tblMov
+      : tab==="operazioni" ? (portafoglio(p) ? tblPos + storicoSpostamenti(p) : tblOp)
+      : boxAndamento([p], "Andamento di " + esc(p.nome), valutaVista)}`;
+  attivaGrafico();
+}
+
+/* ==========================================================
+   CONTI — calcoli
+   ========================================================== */
+function movDi(contoId, mese){
+  return dati.movimentiConto.filter(m =>
+    (!contoId || m.contoId === contoId) && (!mese || periodoDi(m.data) === mese));
+}
+function saldoConto(c){
+  return dati.movimentiConto.filter(m=>m.contoId===c.id)
+    .reduce((s,m)=> s + (m.tipo==="entrata" ? +m.importo||0 : -(+m.importo||0)), (+c.saldoIniziale||0));
+}
+function liquidita(){ return dati.conti.reduce((s,c)=> s + saldoConto(c), 0); }
+
+/* i conti si dividono in due famiglie: quelli che usi e quelli che metti da parte */
+function naturaConto(c){
+  if(c.natura === "risparmio" || c.natura === "disponibile") return c.natura;
+  return /libretto|risparmi|deposito|salvadanaio|accantonam/i.test(c.tipo || "") ? "risparmio" : "disponibile";
+}
+const contiDi = nat => dati.conti.filter(c=> naturaConto(c) === nat);
+const totaleNatura = nat => contiDi(nat).reduce((s,c)=> s + saldoConto(c), 0);
+/* uno spostamento fra tasche tue non e' guadagno ne spesa: resta fuori dai totali del mese */
+function totMese(mese, tipo, contoId){
+  return movDi(contoId, mese).filter(m=>m.tipo===tipo && !m.interno).reduce((s,m)=>s+(+m.importo||0),0);
+}
+function perCategoria(mese, tipo, contoId){
+  const m = {};
+  movDi(contoId, mese).filter(x=>x.tipo===tipo && !x.interno).forEach(x=>{
+    const k = x.categoria || "Senza categoria";
+    m[k] = (m[k]||0) + (+x.importo||0);
+  });
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+const nomeConto = id => (dati.conti.find(c=>c.id===id)||{}).nome || "—";
+function aggiungiCategoria(tipo, cat){
+  if(!cat) return;
+  const l = dati.categorie[tipo];
+  if(!l.some(x=>x.toLowerCase()===cat.toLowerCase())) l.push(cat);
+}
+function mesePrec(k, d){
+  const [a,m] = k.split("-").map(Number);
+  const dt = new Date(a, m-1+d, 1);
+  return dt.getFullYear() + "-" + String(dt.getMonth()+1).padStart(2,"0");
+}
+
+/* --- collegamento automatico investimenti → conti --- */
+function collegato(movId){ return dati.movimentiConto.find(m=>m.origine && m.origine.movimentoId===movId); }
+function sincronizza(mov, piat){
+  const esistente = collegato(mov.id);
+  if(!mov.contoId){                                  // nessun conto indicato: niente riflesso
+    if(esistente) dati.movimentiConto = dati.movimentiConto.filter(m=>m!==esistente);
+    return;
+  }
+  const rec = {
+    data: mov.data,
+    contoId: mov.contoId,
+    tipo: mov.tipo === "deposito" ? "uscita" : "entrata",
+    importo: conv(mov.importo, valPiat(piat), "EUR"),   // i conti sono in euro
+    categoria: "Investimenti",
+    note: (mov.tipo==="deposito" ? "Versamento su " : "Prelievo da ") + piat.nome + (mov.note ? " · " + mov.note : ""),
+    origine: {movimentoId: mov.id, piattaformaId: piat.id}
+  };
+  if(esistente) Object.assign(esistente, rec);
+  else dati.movimentiConto.push({id:uid(), ...rec});
+}
+function scollega(movId){
+  dati.movimentiConto = dati.movimentiConto.filter(m => !(m.origine && m.origine.movimentoId === movId));
+}
+
+/* ==========================================================
+   ANDAMENTO — serie storica + riepilogo mensile
+   ========================================================== */
+const MESI = ["gennaio","febbraio","marzo","aprile","maggio","giugno",
+              "luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const nomeMese = k => MESI[+k.slice(5,7)-1] + " " + k.slice(0,4);
+
+/* il mese contabile puo' partire dal 15, dal 27, da quando vuoi:
+   una data prima del giorno di inizio appartiene ancora al periodo precedente */
+const inizioMese = () => Math.min(28, Math.max(1, +dati.giornoInizioMese || 1));
+function periodoDi(data){
+  if(!data || data.length < 10) return (data||"").slice(0,7);
+  const G = inizioMese();
+  if(G === 1) return data.slice(0,7);
+  return (+data.slice(8,10) >= G) ? data.slice(0,7) : mesePrec(data.slice(0,7), -1);
+}
+/* etichetta: "settembre 2026" col mese solare, "15 set – 14 ott 2026" con l'inizio spostato */
+function nomePeriodo(k){
+  const G = inizioMese();
+  if(G === 1) return nomeMese(k);
+  const [a, m] = k.split("-").map(Number);
+  const da = new Date(Date.UTC(a, m-1, G));
+  const al = new Date(Date.UTC(a, m, G-1));
+  const gg = d => `${d.getUTCDate()} ${MESI[d.getUTCMonth()].slice(0,3)}`;
+  return `${gg(da)} – ${gg(al)} ${al.getUTCFullYear()}`;
+}
+
+/* punti cumulati di UNA piattaforma: capitale e versato netto (depositi − prelievi) */
+function seriePiattaforma(p, val){
+  const a = val||"EUR", da = valPiat(p);
+  const ev = [];
+  p.movimenti.forEach(m=>{
+    if(!m.data) return;
+    const v = (m.tipo==="deposito" ? 1 : -1) * conv(m.importo, da, a);
+    ev.push({data:m.data, cap:v, net:v});
+  });
+  if(portafoglio(p)){
+    /* la curva parte da quello che c'era gia' (o da quanto hai speso): non da zero */
+    const c = calcola(p, a);
+    const inizio = (c.dep - c.pre > 0.005) ? c.partenza : (c.partenza || c.costoTot);
+    if(inizio > 0.005){
+      const punti = puntiValore(p, a);
+      const quando = p.inizioRegistrazione || (punti.length ? punti[0].data : (p.prezziAggiornati || oggi()));
+      ev.push({data:quando, cap:inizio, net:inizio});
+    }
+    rivalutazioni(p, a).forEach(r=> ev.push({data:r.data, cap:r.guadagno, net:0}));
+  }
+  else p.operazioni.forEach(o=>{ if(o.data) ev.push({data:o.data, cap:conv(o.risultato, da, a), net:0}); });
+  ev.sort((a,b)=>a.data.localeCompare(b.data));
+  const punti = []; let cap = 0, net = 0;
+  ev.forEach(e=>{
+    cap += e.cap; net += e.net;
+    const ult = punti[punti.length-1];
+    if(ult && ult.data === e.data){ ult.cap = cap; ult.net = net; }
+    else punti.push({data:e.data, cap, net});
+  });
+  return punti;
+}
+/* somma di piu piattaforme: a ogni data vale l'ultimo valore noto di ciascuna */
+function serieCapitale(lista, val){
+  const serie = lista.map(p=>seriePiattaforma(p, val)).filter(s=>s.length);
+  if(!serie.length) return [];
+  const date = [...new Set(serie.flat().map(x=>x.data))].sort();
+  return date.map(d=>{
+    let cap = 0, net = 0;
+    serie.forEach(s=>{
+      let u = null;
+      for(const pt of s){ if(pt.data <= d) u = pt; else break; }
+      if(u){ cap += u.cap; net += u.net; }
+    });
+    return {data:d, cap, net};
+  });
+}
+
+/* aggregato per mese, dal più recente */
+function riepilogoMensile(lista, val){
+  const a = val||"EUR";
+  const m = {};
+  const tocca = (data, f) => {
+    const k = periodoDi(data); if(k.length !== 7) return;
+    m[k] = m[k] || {dep:0, pre:0, pnl:0, nOp:0};
+    f(m[k]);
+  };
+  lista.forEach(p=>{
+    const da = valPiat(p);
+    p.movimenti.forEach(x=> tocca(x.data, r=>{
+      if(x.tipo === "deposito") r.dep += conv(x.importo, da, a); else r.pre += conv(x.importo, da, a);
+    }));
+    if(portafoglio(p)) rivalutazioni(p, a).forEach(x=> tocca(x.data, r=>{ r.pnl += x.guadagno; }));
+    else p.operazioni.forEach(x=> tocca(x.data, r=>{ r.pnl += conv(x.risultato, da, a); r.nOp++; }));
+  });
+  let cap = 0;
+  return Object.keys(m).sort().map(k=>{
+    const r = m[k];
+    cap += r.dep - r.pre + r.pnl;
+    return {mese:k, ...r, capitale:cap};
+  }).reverse();
+}
+
+/* --- grafico a linee, SVG puro --- */
+let GRAFICO = null;
+function nicePasso(g){
+  const e = Math.pow(10, Math.floor(Math.log10(Math.max(g,1e-9))));
+  const n = g/e;
+  return (n<=1?1:n<=2?2:n<=5?5:10)*e;
+}
+function grafico(punti){
+  if(punti.length < 2)
+    return `<div class="vuoto" style="padding:26px">Servono almeno due giornate con movimenti per disegnare la curva.</div>`;
+
+  const W=900, H=270, L=66, R=16, T=14, B=30;
+  const t = punti.map(p=> new Date(p.data+"T00:00:00").getTime());
+  const t0 = t[0], t1 = t[t.length-1];
+  const vals = punti.flatMap(p=>[p.cap, p.net]);
+  let vmin = Math.min(0, ...vals), vmax = Math.max(...vals, 0);
+  if(vmax === vmin) vmax = vmin + 1;
+  const passo = nicePasso((vmax-vmin)/4);
+  vmin = Math.floor(vmin/passo)*passo;
+  vmax = Math.ceil(vmax/passo)*passo;
+
+  const X = v => L + (t1===t0 ? (W-L-R)/2 : (v-t0)/(t1-t0)*(W-L-R));
+  const Y = v => T + (1-(v-vmin)/(vmax-vmin))*(H-T-B);
+
+  const px = punti.map((p,i)=>({...p, x:X(t[i]), y:Y(p.cap), yn:Y(p.net)}));
+  GRAFICO = {px, W, H, T, B, L, R};
+
+  let tickY = "";
+  for(let v=vmin; v<=vmax+1e-6; v+=passo){
+    const y = Y(v);
+    tickY += `<line class="grid-l" x1="${L}" y1="${y.toFixed(1)}" x2="${W-R}" y2="${y.toFixed(1)}"/>
+      <text class="gy" x="${L-9}" y="${(y+4).toFixed(1)}" text-anchor="end">${Math.round(v).toLocaleString("it-IT")} €</text>`;
+  }
+  let tickX = "";
+  const nT = Math.min(5, punti.length);
+  for(let i=0;i<nT;i++){
+    const tt = t0 + (t1-t0)*(nT===1?0.5:i/(nT-1));
+    const d = new Date(tt);
+    tickX += `<text class="gx" x="${X(tt).toFixed(1)}" y="${H-9}" text-anchor="${i===0?"start":i===nT-1?"end":"middle"}">
+      ${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getFullYear()).slice(2)}</text>`;
+  }
+
+  const linea = px.map((p,i)=>`${i?"L":"M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const lineaN = px.map((p,i)=>`${i?"L":"M"}${p.x.toFixed(1)},${p.yn.toFixed(1)}`).join(" ");
+  const area = `${linea} L${px[px.length-1].x.toFixed(1)},${Y(vmin).toFixed(1)} L${px[0].x.toFixed(1)},${Y(vmin).toFixed(1)} Z`;
+  const marker = px.length <= 45
+    ? px.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`).join("")
+    : "";
+
+  return `<div class="graf" id="graf">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del capitale nel tempo">
+      <defs><linearGradient id="sfuma" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--s1)" stop-opacity=".22"/>
+        <stop offset="100%" stop-color="var(--s1)" stop-opacity="0"/></linearGradient></defs>
+      ${tickY}${tickX}
+      <path d="${area}" fill="url(#sfuma)"/>
+      <path d="${lineaN}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>
+      <path d="${linea}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${marker}
+      <line class="crosshair" id="ch" y1="${T}" y2="${H-B}"/>
+      <circle id="ch1" r="5" fill="var(--s1)" stroke="var(--card)" stroke-width="2" opacity="0"/>
+      <circle id="ch2" r="5" fill="var(--s2)" stroke="var(--card)" stroke-width="2" opacity="0"/>
+      <rect id="cattura" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair"/>
+    </svg>
+    <div class="tip" id="tip"></div>
+  </div>`;
+}
+
+function attivaGrafico(){
+  const g = $("#graf"); if(!g || !GRAFICO) return;
+  const svg = g.querySelector("svg"), tip = $("#tip");
+  const {px, W, T, B, H} = GRAFICO;
+
+  const muovi = e =>{
+    const r = svg.getBoundingClientRect();
+    const sx = (e.clientX - r.left) * (W / r.width);
+    let vicino = px[0];
+    px.forEach(p=>{ if(Math.abs(p.x - sx) < Math.abs(vicino.x - sx)) vicino = p; });
+    const k = r.width / W;
+    $("#ch").setAttribute("x1", vicino.x); $("#ch").setAttribute("x2", vicino.x);
+    $("#ch").style.opacity = ".7";
+    $("#ch1").setAttribute("cx", vicino.x); $("#ch1").setAttribute("cy", vicino.y); $("#ch1").style.opacity = 1;
+    $("#ch2").setAttribute("cx", vicino.x); $("#ch2").setAttribute("cy", vicino.yn); $("#ch2").style.opacity = 1;
+    const guad = vicino.cap - vicino.net;
+    tip.innerHTML = `<b>${dataIt(vicino.data)}</b>
+      <div><span><i style="background:var(--s1)"></i>Capitale</span><b style="color:var(--txt)">${fmt(vicino.cap)}</b></div>
+      <div><span><i style="background:var(--s2)"></i>Versato netto</span><b style="color:var(--txt)">${fmt(vicino.net)}</b></div>
+      <div><span style="padding-left:15px">Guadagno</span><b class="${segno(guad)}">${guad>0?"+":""}${fmt(guad)}</b></div>`;
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(Math.max(vicino.x*k, 70), r.width-70) + "px";
+    tip.style.top  = Math.max(Math.min(vicino.y, vicino.yn)*k - 12, 84) + "px";
+  };
+  const esci = () =>{
+    tip.style.opacity = 0; $("#ch").style.opacity = 0;
+    $("#ch1").style.opacity = 0; $("#ch2").style.opacity = 0;
+  };
+  svg.addEventListener("pointermove", muovi);
+  svg.addEventListener("pointerleave", esci);
+}
+
+/* elenco delle monete entrate o uscite da questo portafoglio */
+function storicoSpostamenti(p){
+  const righe = dati.spostamenti.filter(z=>z.daId===p.id || z.aId===p.id)
+    .sort((a,b)=>(b.data||"").localeCompare(a.data||""));
+  if(!righe.length) return "";
+  return `<div class="box" style="margin-top:18px;padding-bottom:0">
+    <div class="box-h"><h3>Monete spostate</h3><span class="sub">passaggi da e verso altri portafogli</span></div>
+    <div class="tbox" style="border:none;box-shadow:none;margin:8px -18px 0"><table>
+      <thead><tr><th>Data</th><th>Moneta</th><th class="num">Quantità</th><th>Direzione</th><th>Note</th><th></th></tr></thead>
+      <tbody>${righe.map(z=>{
+        const uscita = z.daId === p.id;
+        const altro = (dati.piattaforme.find(w=>w.id===(uscita?z.aId:z.daId))||{}).nome || "—";
+        return `<tr>
+          <td>${dataIt(z.data)}</td>
+          <td><b>${esc(z.simbolo)}</b></td>
+          <td class="num ${uscita?"neg":"pos"}">${uscita?"−":"+"}${(uscita?z.quantita:z.quantita-(z.fee||0))
+            .toLocaleString("it-IT",{maximumFractionDigits:8})}</td>
+          <td>${uscita?`verso <b>${esc(altro)}</b>`:`da <b>${esc(altro)}</b>`}${z.fee?` <span style="color:var(--txt2)">· commissione ${z.fee}</span>`:""}</td>
+          <td class="note-cell">${esc(z.note||"")}</td>
+          <td><div class="azioni"><button class="icon del" title="Annulla lo spostamento"
+            onclick="eliminaSpostamento('${z.id}')">🗑</button></div></td></tr>`;}).join("")}
+      </tbody></table></div></div>`;
+}
+
+/* --- blocco completo: grafico + tabella mensile --- */
+function boxAndamento(lista, titolo, val){
+  const punti = serieCapitale(lista, val);
+  const mesi = riepilogoMensile(lista, val);
+  const maxAbs = Math.max(1, ...mesi.map(m=>Math.abs(m.pnl)));
+
+  const righe = mesi.map(m=>`<tr>
+    <td class="mese-nome"><b>${nomePeriodo(m.mese)}</b></td>
+    <td class="num">${m.dep ? fmt(m.dep) : "—"}</td>
+    <td class="num">${m.pre ? fmt(m.pre) : "—"}</td>
+    <td class="num ${segno(m.pnl)}"><b>${m.pnl>0?"+":""}${fmt(m.pnl)}</b>
+      <div class="barra" style="width:${(Math.abs(m.pnl)/maxAbs*100).toFixed(0)}%;
+        background:${m.pnl>=0?"var(--pos)":"var(--neg)"};opacity:.75"></div></td>
+    <td class="num">${m.nOp || "—"}</td>
+    <td class="num">${fmt(m.capitale)}</td>
+  </tr>`).join("");
+
+  return `
+    <div class="box">
+      <div class="box-h"><h3>${titolo}</h3><span class="sub">quanto vale nel tempo, e quanto ci hai messo di tasca tua</span></div>
+      <div class="legenda">
+        <span><span class="segno-l"></span> Capitale</span>
+        <span><span class="segno-l b"></span> Versato netto (depositi − prelievi)</span>
+      </div>
+      ${grafico(punti)}
+    </div>
+    <div class="box" style="padding-bottom:0">
+      <div class="box-h"><h3>Riepilogo mese per mese</h3><span class="sub">dal più recente</span></div>
+      ${mesi.length ? `<div class="tbox" style="border:none;box-shadow:none;margin:8px -18px 0"><table>
+        <thead><tr><th>Mese</th><th class="num">Depositi</th><th class="num">Prelievi</th>
+          <th class="num">Guadagno</th><th class="num">Op.</th><th class="num">Capitale a fine mese</th></tr></thead>
+        <tbody>${righe}</tbody></table></div>`
+        : `<div class="vuoto" style="padding:26px;margin-bottom:16px">Ancora nessun mese da riepilogare.</div>`}
+    </div>`;
+}
+
+/* ==========================================================
+   CONTI — vista
+   ========================================================== */
+function ricorrentiInAttesa(){
+  const oggiN = new Date().getDate();
+  const mese = periodoDi(oggi());
+  return dati.ricorrenti.filter(r => r.attiva !== false
+    && r.ultimaGenerata !== mese
+    && oggiN >= (+r.giorno||1));
+}
+function registraRicorrente(id){
+  const r = dati.ricorrenti.find(x=>x.id===id); if(!r) return;
+  const mese = oggi().slice(0,7);
+  const g = String(Math.min(+r.giorno||1, 28)).padStart(2,"0");
+  dati.movimentiConto.push({id:uid(), data:`${mese}-${g}`, contoId:r.contoId, tipo:r.tipo,
+    importo:+r.importo||0, categoria:r.categoria||"", note:r.nome + " (ricorrente)"});
+  r.ultimaGenerata = mese;
+  salva(); render(); toast(r.nome + " registrata ✔");
+}
+function registraTutte(){
+  ricorrentiInAttesa().forEach(r=>{
+    const mese = oggi().slice(0,7);
+    const g = String(Math.min(+r.giorno||1, 28)).padStart(2,"0");
+    dati.movimentiConto.push({id:uid(), data:`${mese}-${g}`, contoId:r.contoId, tipo:r.tipo,
+      importo:+r.importo||0, categoria:r.categoria||"", note:r.nome + " (ricorrente)"});
+    r.ultimaGenerata = periodoDi(`${mese}-${g}`);
+  });
+  salva(); render(); toast("Ricorrenti registrate ✔");
+}
+
+function renderConti(){
+  valutaVista = "EUR";
+  const filtro = vistaCorrente.id;                    // conto selezionato (o null = tutti)
+  const ent = totMese(meseVista, "entrata", filtro);
+  const usc = totMese(meseVista, "uscita", filtro);
+  const attesa = ricorrentiInAttesa();
+  const disp = totaleNatura("disponibile"), risp = totaleNatura("risparmio");
+  const nDisp = contiDi("disponibile").length, nRisp = contiDi("risparmio").length;
+  const tuttoIl = disp + risp;
+
+  /* --- card conti, divise fra disponibili e risparmi --- */
+  const cardConto = c=>{
+    const s = saldoConto(c);
+    const e = totMese(meseVista,"entrata",c.id), u = totMese(meseVista,"uscita",c.id);
+    return `<div class="pcard" style="${filtro===c.id?"border-color:var(--acc)":""}" onclick="filtraConto('${c.id}')">
+      <div class="nome">${esc(c.nome)}</div>
+      <div class="cat">${esc(c.tipo||"—")}</div>
+      <div class="cap ${s<0?"neg":""}">${eur(s)}</div>
+      <div class="riga"><span>Entrate del mese</span><b class="pos">+${eur(e)}</b></div>
+      <div class="riga"><span>Uscite del mese</span><b class="neg">−${eur(u)}</b></div>
+      <div class="azioni" style="margin-top:8px">
+        <button class="icon" title="Modifica" onclick="event.stopPropagation();modConto('${c.id}')">✎</button>
+        <button class="icon del" title="Elimina" onclick="event.stopPropagation();delConto('${c.id}')">🗑</button>
+      </div></div>`;
+  };
+  const gruppoConti = (nat, titolo, totale) => {
+    const lista = contiDi(nat);
+    if(!lista.length) return "";
+    return `<div style="margin-bottom:6px;display:flex;align-items:baseline;gap:10px">
+        <span style="font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--txt2)">${titolo}</span>
+        <b style="font-size:14px">${eur(totale)}</b></div>
+      <div class="cards" style="margin-bottom:18px">${lista.map(cardConto).join("")}</div>`;
+  };
+  const cardsConti = gruppoConti("disponibile","Disponibili",disp) + gruppoConti("risparmio","Risparmi",risp);
+
+  /* --- budget --- */
+  const budget = Object.entries(dati.budget).filter(([,v])=>+v>0);
+  const speso = Object.fromEntries(perCategoria(meseVista,"uscita",null));
+  const barre = budget.map(([cat,tetto])=>{
+    const s = speso[cat]||0, q = Math.min(s/tetto*100, 100);
+    const col = s>tetto ? "var(--neg)" : s>tetto*.8 ? "var(--warn)" : "var(--pos)";
+    return `<div class="bud">
+      <div class="bud-h"><span class="cat" style="display:inline-flex;align-items:center;gap:7px">${pallinoCat(cat)}${esc(cat)}</span>
+        <span class="q">${eur(s)} di ${eur(tetto)} · ${s>tetto?`<b class="neg">sforato di ${eur(s-tetto)}</b>`:`restano ${eur(tetto-s)}`}</span></div>
+      <div class="bud-bar"><i style="width:${q.toFixed(0)}%;background:${col}"></i></div></div>`;
+  }).join("");
+
+  /* --- categorie del mese --- */
+  const catU = perCategoria(meseVista,"uscita",filtro), catE = perCategoria(meseVista,"entrata",filtro);
+  const listaCat = (lista, tot, cls) => lista.length ? lista.map(([k,v])=>`<tr
+      onclick="filtraCat(this.dataset.c)" data-c="${esc(k)}" style="cursor:pointer"
+      title="Vedi i movimenti di questa categoria"
+      class="${vistaCorrente.cat===k?"cat-on":""}">
+      <td><span class="pill cat" style="${stileCat(k)}">${esc(k)}</span></td>
+      <td class="num ${cls}">${eur(v)}</td>
+      <td class="num" style="color:var(--txt2)">${tot?(v/tot*100).toFixed(0):0}%</td></tr>`).join("")
+    : `<tr><td colspan="3" style="color:var(--txt2)">Niente in questo periodo.</td></tr>`;
+
+  /* --- movimenti del mese --- */
+  const catF = vistaCorrente.cat || null;
+  const inCat = m => !catF || (m.categoria || "Senza categoria") === catF;
+  const selezionati = movDi(filtro, meseVista).filter(inCat);
+  const totCat = selezionati.reduce((t,m)=> t + (m.tipo==="entrata" ? +m.importo||0 : -(+m.importo||0)), 0);
+  const righe = selezionati.sort((a,b)=>(b.data||"").localeCompare(a.data||"")).map(m=>{
+    const auto = !!m.origine;
+    return `<tr>
+      <td>${dataIt(m.data)}</td>
+      <td>${m.trasf
+        ? `<span class="pill link">⇄ ${m.tipo==="entrata"?"in arrivo":"in uscita"}</span>`
+        : `<span class="pill ${m.tipo==="entrata"?"dep":"pre"}">${m.tipo==="entrata"?"Entrata":"Uscita"}</span>`}${
+        m.interno && !m.trasf ? `<div style="font-size:11px;color:var(--txt2)">fuori conteggio</div>` : ""}</td>
+      <td class="num ${m.tipo==="entrata"?"pos":"neg"}"><b>${m.tipo==="entrata"?"+":"−"}${eur(m.importo)}</b></td>
+      <td>${m.categoria
+        ? `<span class="pill cat" data-c="${esc(m.categoria)}" onclick="filtraCat(this.dataset.c)"
+             style="cursor:pointer;${stileCat(m.categoria)}" title="Vedi tutti i movimenti di ${esc(m.categoria)}">${esc(m.categoria)}</span>`
+        : `<span class="pill cat" data-c="Senza categoria" onclick="filtraCat(this.dataset.c)"
+             style="cursor:pointer;opacity:.6">—</span>`}</td>
+      <td>${esc(nomeConto(m.contoId))}</td>
+      <td class="note-cell">${auto?`<span class="pill link">🔗 investimenti</span> `:""}${esc(m.note||"")}</td>
+      <td><div class="azioni">
+        <button class="icon" title="${m.trasf?"Modifica il trasferimento":auto?"Si modifica dalla piattaforma di investimento":"Modifica"}"
+          ${!m.trasf && auto ? "disabled" : ""}
+          onclick="${m.trasf?`apriTrasferimento('${m.trasf}')`:`modTr('${m.id}')`}">✎</button>
+        <button class="icon del" title="${m.trasf?"Elimina il trasferimento (tutte e due le metà)":auto?"Si elimina dalla piattaforma di investimento":"Elimina"}"
+          ${!m.trasf && auto ? "disabled" : ""}
+          onclick="${m.trasf?`eliminaTrasf('${m.trasf}')`:`delTr('${m.id}')`}">🗑</button>
+      </div></td></tr>`;
+  }).join("");
+
+  /* --- riepilogo mese per mese --- */
+  const mesi = {};
+  dati.movimentiConto.forEach(m=>{
+    const k = periodoDi(m.data); if(k.length!==7) return;
+    if(filtro && m.contoId!==filtro) return;
+    if(m.interno) return;
+    mesi[k] = mesi[k] || {e:0,u:0};
+    if(m.tipo==="entrata") mesi[k].e += +m.importo||0; else mesi[k].u += +m.importo||0;
+  });
+  const righeMesi = Object.keys(mesi).sort().reverse().map(k=>{
+    const r = mesi[k], d = r.e - r.u;
+    return `<tr onclick="vaiMese('${k}')" style="cursor:pointer">
+      <td class="mese-nome"><b>${nomePeriodo(k)}</b></td>
+      <td class="num pos">+${eur(r.e)}</td>
+      <td class="num neg">−${eur(r.u)}</td>
+      <td class="num ${segno(d)}"><b>${d>0?"+":""}${eur(d)}</b></td>
+      <td class="num" style="color:var(--txt2)">${r.e>0?(d/r.e*100).toFixed(0)+"%":"—"}</td></tr>`;
+  }).join("");
+
+  $("#vista").innerHTML = `
+    ${attesa.length ? `<div class="avviso"><b>⏰ ${attesa.length} movimenti ricorrenti da confermare</b>
+      ${attesa.map(r=>`<div class="riga-r">
+        <span style="flex:1">${esc(r.nome)} · <b class="${r.tipo==="uscita"?"neg":"pos"}">${r.tipo==="uscita"?"−":"+"}${eur(r.importo)}</b>
+          <span style="color:var(--txt2)">· ${esc(nomeConto(r.contoId))} · giorno ${r.giorno||1}</span></span>
+        <button class="btn sm" onclick="registraRicorrente('${r.id}')">Registra</button></div>`).join("")}
+      ${attesa.length>1?`<div style="margin-top:10px"><button class="btn primary sm" onclick="registraTutte()">Registra tutte</button></div>`:""}
+      </div>` : ""}
+
+    <div class="kpis">
+      <div class="kpi"><div class="lab">Totale</div><div class="val">${eur(tuttoIl)}</div>
+        <div class="sub">investito ${eur(totali().capitale)} · patrimonio ${eur(tuttoIl + totali().capitale)}</div></div>
+      <div class="kpi"><div class="lab">Liquidità disponibile</div><div class="val">${eur(disp)}</div>
+        <div class="sub">${nDisp} cont${nDisp===1?"o":"i"} fra conto, carte e contanti</div></div>
+      <div class="kpi"><div class="lab">Risparmi</div><div class="val">${eur(risp)}</div>
+        <div class="sub">${nRisp ? `${nRisp} fra libretti e depositi · ${tuttoIl ? (risp/tuttoIl*100).toFixed(0) : 0}% del totale`
+          : "nessun conto segnato come risparmio"}</div></div>
+      <div class="kpi"><div class="lab">Entrate del periodo</div><div class="val pos">+${eur(ent)}</div></div>
+      <div class="kpi"><div class="lab">Uscite del periodo</div><div class="val neg">−${eur(usc)}</div></div>
+    </div>
+
+    <div class="sec-head">
+      <h2>I tuoi conti</h2>
+      ${filtro?`<button class="btn sm" onclick="filtraConto(null)">✕ Mostra tutti</button>`:""}
+      <div class="spacer"></div>
+      <button class="btn primary sm" onclick="nuovoConto()">+ Aggiungi conto</button>
+    </div>
+    ${dati.conti.length ? cardsConti
+      : `<div class="vuoto">Nessun conto. Aggiungi il primo (conto corrente, carta, contanti...) per iniziare a registrare entrate e spese.</div>`}
+
+    <div style="height:26px"></div>
+    <div class="sec-head">
+      <div class="navmese">
+        <button class="btn sm" onclick="vaiMese('${mesePrec(meseVista,-1)}')">←</button>
+        <b>${nomePeriodo(meseVista)}</b>
+        <button class="btn sm" onclick="vaiMese('${mesePrec(meseVista,1)}')">→</button>
+        <button class="btn sm ghost" onclick="apriInizioMese()"
+          title="Da che giorno comincia il mese contabile">📅 mese dal ${inizioMese()}</button>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn sm" onclick="apriBudget()">Budget</button>
+      <button class="btn sm" onclick="gestisciRicorrenti()">Ricorrenti (${dati.ricorrenti.length})</button>
+      <button class="btn sm" onclick="apriImporta()">📥 Importa</button>
+      <button class="btn sm" onclick="nuovoTr('trasferimento')">⇄ Trasferimento</button>
+      <button class="btn primary sm" onclick="nuovoTr('entrata')">+ Entrata</button>
+      <button class="btn primary sm" onclick="nuovoTr('uscita')">+ Uscita</button>
+    </div>
+
+    ${budget.length ? `<div class="box"><div class="box-h"><h3>Budget di ${nomePeriodo(meseVista)}</h3>
+      <span class="sub">quanto hai già consumato</span></div><div style="margin-top:12px">${barre}</div></div>` : ""}
+
+    <div class="box">
+      <div class="box-h"><h3>Dove sono andati i soldi</h3>
+        <span class="sub">${nomePeriodo(meseVista)}${filtro?" · "+esc(nomeConto(filtro)):""}</span>
+        <div class="spacer"></div>
+        <button class="btn sm ghost" onclick="apriCategorie()" title="Rinomina o elimina le categorie">🗂 Gestisci</button></div>
+      <div class="grid2" style="margin-top:10px;gap:22px">
+        <div><div class="lab" style="font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">Uscite</div>
+          <table>${listaCat(catU, usc, "neg")}</table></div>
+        <div><div class="lab" style="font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">Entrate</div>
+          <table>${listaCat(catE, ent, "pos")}</table></div>
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-top:22px">
+      <h2>${catF ? `${esc(catF)} · ${nomePeriodo(meseVista)}` : `Movimenti di ${nomePeriodo(meseVista)}`}</h2>
+      ${catF ? `<span class="pill cat" style="font-size:12.5px">${selezionati.length} movimenti ·
+          <b class="${totCat<0?"neg":"pos"}">${totCat<0?"−":"+"}${eur(Math.abs(totCat))}</b></span>
+        <button class="btn sm" onclick="togliFiltroCat()">✕ Tutte le categorie</button>` : ""}
+      <button class="btn sm" onclick="riapplicaCategorie()"
+        title="Riapplica le categorie automatiche ai movimenti di questo periodo">🏷 Aggiorna categorie</button>
+      <div class="spacer"></div>
+      ${dati.movimentiConto.some(m=>m.interno) ? `<span style="color:var(--txt2);font-size:12.5px">
+        i trasferimenti fra i tuoi conti non contano come entrate o uscite</span>` : ""}</div>
+    ${righe ? `<div class="tbox"><table>
+      <thead><tr><th>Data</th><th>Tipo</th><th class="num">Importo</th><th>Categoria</th><th>Conto</th><th>Descrizione</th><th></th></tr></thead>
+      <tbody>${righe}</tbody></table></div>`
+      : `<div class="vuoto">${catF ? `Nessun movimento in <b>${esc(catF)}</b> in questo periodo.`
+          : "Nessun movimento in questo periodo."}</div>`}
+
+    <div style="height:26px"></div>
+    <div class="box" style="padding-bottom:0">
+      <div class="box-h"><h3>Riepilogo mese per mese</h3><span class="sub">clic su un mese per aprirlo</span></div>
+      ${righeMesi ? `<div class="tbox" style="border:none;box-shadow:none;margin:8px -18px 0"><table>
+        <thead><tr><th>Mese</th><th class="num">Entrate</th><th class="num">Uscite</th>
+          <th class="num">Risparmio</th><th class="num">% risparmiato</th></tr></thead>
+        <tbody>${righeMesi}</tbody></table></div>`
+        : `<div class="vuoto" style="padding:26px;margin-bottom:16px">Ancora nessun movimento registrato.</div>`}
+    </div>`;
+}
+
+/* ==========================================================
+   NAVIGAZIONE
+   ========================================================== */
+function vaiSezione(s){
+  vistaCorrente = {sezione:s, tipo:"home", id:null, tab:"movimenti"};
+  render(); window.scrollTo(0,0);
+}
+function filtraConto(id){ vistaCorrente.id = (vistaCorrente.id===id ? null : id); render(); }
+function filtraCat(c){ vistaCorrente.cat = (vistaCorrente.cat===c ? null : c); render(); window.scrollTo({top:document.body.scrollHeight*0.55, behavior:"smooth"}); }
+function togliFiltroCat(){ vistaCorrente.cat = null; render(); }
+function vaiMese(k){ meseVista = k; render(); }
+function apri(id){ vistaCorrente = {sezione:"inv", tipo:"dettaglio", id, tab:"movimenti"}; render(); window.scrollTo(0,0); }
+function tornaHome(){ vistaCorrente = {sezione:vistaCorrente.sezione||"inv", tipo:"home", id:null}; render(); }
+function cambiaTab(t){ vistaCorrente.tab = t; render(); }
+function piatCorrente(){ return dati.piattaforme.find(x=>x.id===vistaCorrente.id); }
+
+/* ==========================================================
+   PIATTAFORME
+   ========================================================== */
+let modPiat = "operazioni";
+document.querySelectorAll("#pMod button").forEach(b=>b.onclick=()=>{
+  modPiat = b.dataset.v; setSeg("#pMod", modPiat);
+  $("#pModHint").innerHTML = modPiat === "portafoglio"
+    ? "Elenchi cosa possiedi (moneta, quantità, prezzo): il valore lo calcola l'app e il guadagno è la differenza con quanto hai versato. Per le criptovalute è questa."
+    : "Registri i trade uno per uno e il guadagno è la somma dei risultati.";
+});
+function nuovaPiattaforma(){
+  modifica = null; modPiat = "operazioni"; setSeg("#pMod","operazioni");
+  $("#pModHint").textContent = "Registri i trade uno per uno e il guadagno è la somma dei risultati.";
+  $("#dlgPiatT").textContent = "Nuova piattaforma";
+  $("#pNome").value=""; $("#pCat").value=""; $("#pVal").value="EUR"; $("#pNote").value="";
+  $("#pIntImp").value=""; $("#pIntDal").value="";
+  $("#pPart").value=""; $("#pPartData").value="";
+  $("#dlgPiat").showModal();
+}
+function modPiattaforma(id){
+  modifica = dati.piattaforme.find(p=>p.id===id);
+  modPiat = modifica.modalita || "operazioni"; setSeg("#pMod", modPiat);
+  $("#dlgPiatT").textContent = "Modifica piattaforma";
+  $("#pNome").value=modifica.nome; $("#pCat").value=modifica.categoria||"";
+  $("#pVal").value=modifica.valuta||"EUR"; $("#pNote").value=modifica.note||"";
+  $("#pIntImp").value = modifica.interesse ? modifica.interesse.importo : "";
+  $("#pIntDal").value = modifica.interesse ? modifica.interesse.dal : "";
+  $("#pPart").value = modifica.valoreIniziale ?? "";
+  $("#pPartData").value = modifica.inizioRegistrazione || "";
+  $("#dlgPiat").showModal();
+}
+$("#dlgPiat").addEventListener("close", e=>{
+  if($("#dlgPiat").returnValue !== "ok") return;
+  const nome = $("#pNome").value.trim();
+  if(!nome) return;
+  const iImp = parseFloat($("#pIntImp").value), iDal = $("#pIntDal").value;
+  const vPart = parseFloat($("#pPart").value);
+  const base = {nome, categoria:$("#pCat").value.trim(), valuta:$("#pVal").value,
+                note:$("#pNote").value.trim(), modalita:modPiat,
+                valoreIniziale: isNaN(vPart) ? null : vPart,
+                inizioRegistrazione: $("#pPartData").value || null,
+                interesse: (!isNaN(iImp) && iImp !== 0 && iDal)
+                  ? {importo:iImp, dal:iDal, ultimo:(modifica && modifica.interesse ? modifica.interesse.ultimo : null)}
+                  : null};
+  if(modifica) Object.assign(modifica, base);
+  else dati.piattaforme.push({id:uid(), ...base, movimenti:[], operazioni:[], posizioni:[], storicoValore:[]});
+  salva(); render();
+});
+
+/* ==========================================================
+   PORTAFOGLIO — monete possedute e aggiornamento prezzi
+   ========================================================== */
+let fonteCosto = "medio";        // quale dei due campi ha scritto l'utente
+const valutaZ = () => $("#zValuta").value;
+function etichetteZ(){
+  const v = valutaZ(), sm = simb(v);
+  $("#zPrezzoLab").textContent = `Prezzo attuale di una unità (${sm}) *`;
+  $("#zMedioLab").textContent  = `Prezzo medio di acquisto (${sm})`;
+  $("#zCostoLab").textContent  = `Totale speso (${sm})`;
+  const vp = valPiat(piatCorrente());
+  $("#zValoreHint").innerHTML = v !== vp
+    ? `Prezzi in ${v==="USD"?"dollari":"euro"}, convertiti in ${vp==="USD"?"dollari":"euro"} al cambio
+       <b>${(+dati.cambioUsd||1.08).toFixed(4)}</b> (lo cambi dal menu ☰ · Cambio euro / dollaro).`
+    : `Quantità × prezzo. Il prezzo lo aggiorni tu quando entri: dal pulsante <b>Aggiorna prezzi</b> li sistemi tutti insieme.`;
+}
+function calcolaValoreZ(){
+  const q = parseFloat($("#zQta").value), pr = parseFloat($("#zPrezzo").value);
+  const eco = $("#zPrezzoEco");
+  eco.textContent = (!isNaN(pr) && pr !== 0 && Math.abs(pr) < 0.01)
+    ? `si legge ${prezzoBreve(pr)} ${simb(valutaZ())}` : "";
+  if(isNaN(q)||isNaN(pr)){ $("#zValore").value = ""; return; }
+  const v = valutaZ(), vp = valPiat(piatCorrente());
+  $("#zValore").value = v === vp
+    ? soldi(q*pr, vp)
+    : `${soldi(conv(q*pr, v, vp), vp)}  (${soldi(q*pr, v)})`;
+}
+$("#zValuta").addEventListener("change", ()=>{ etichetteZ(); calcolaValoreZ(); });
+/* prezzo medio e totale speso sono due facce della stessa cosa: si completano a vicenda */
+function allineaCosto(da){
+  const q = parseFloat($("#zQta").value);
+  if(da) fonteCosto = da;
+  if(isNaN(q) || q <= 0) return;
+  if(fonteCosto === "medio"){
+    const m = parseFloat($("#zMedio").value);
+    $("#zCosto").value = isNaN(m) ? "" : (m*q).toFixed(2);
+  }else{
+    const c = parseFloat($("#zCosto").value);
+    $("#zMedio").value = isNaN(c) ? "" : +(c/q).toPrecision(10);
+  }
+}
+["#zQta","#zPrezzo"].forEach(sel=> $(sel).addEventListener("input", calcolaValoreZ));
+$("#zQta").addEventListener("input", ()=> allineaCosto());
+$("#zMedio").addEventListener("input", ()=> allineaCosto("medio"));
+$("#zCosto").addEventListener("input", ()=> allineaCosto("totale"));
+
+function nuovaPosizione(){
+  modifica = null; fonteCosto = "medio";
+  $("#dlgPosT").textContent = "Nuova moneta";
+  ["#zSim","#zNome","#zQta","#zPrezzo","#zMedio","#zCosto","#zNote","#zValore"].forEach(sel=> $(sel).value="");
+  const p = piatCorrente();
+  $("#zValuta").value = (p.posizioni||[]).length
+    ? (p.posizioni[p.posizioni.length-1].valutaPrezzo || valPiat(p)) : valPiat(p);
+  etichetteZ();
+  $("#dlgPos").showModal();
+}
+function modPosizione(id){
+  const p = piatCorrente();
+  modifica = p.posizioni.find(x=>x.id===id);
+  $("#dlgPosT").textContent = "Modifica " + (modifica.simbolo||"moneta");
+  $("#zSim").value=modifica.simbolo||""; $("#zNome").value=modifica.nome||"";
+  $("#zQta").value=modifica.quantita ?? ""; $("#zPrezzo").value=modifica.prezzo ?? "";
+  $("#zMedio").value=modifica.prezzoMedio ?? ""; $("#zCosto").value=modifica.costo ?? "";
+  $("#zNote").value=modifica.note||"";
+  fonteCosto = modifica.fonteCosto || "medio";
+  $("#zValuta").value = modifica.valutaPrezzo || "EUR";
+  etichetteZ(); calcolaValoreZ(); allineaCosto();
+  $("#dlgPos").showModal();
+}
+$("#dlgPos").addEventListener("close", ()=>{
+  if($("#dlgPos").returnValue !== "ok") return;
+  const sim = $("#zSim").value.trim().toUpperCase();
+  const q = parseFloat($("#zQta").value), pr = parseFloat($("#zPrezzo").value);
+  if(!sim || isNaN(q) || isNaN(pr)) return;
+  const p = piatCorrente();
+  const costo = parseFloat($("#zCosto").value), medio = parseFloat($("#zMedio").value);
+  const rec = {simbolo:sim, nome:$("#zNome").value.trim(), quantita:q, prezzo:pr,
+    valutaPrezzo: valutaZ(),
+    prezzoMedio: isNaN(medio) ? null : medio,
+    costo: isNaN(costo) ? null : costo,
+    fonteCosto, note:$("#zNote").value.trim()};
+  if(modifica) Object.assign(modifica, rec);
+  else p.posizioni.push({id:uid(), ...rec});
+  if(!p.prezziAggiornati) p.prezziAggiornati = oggi();
+  registraValore(p, p.prezziAggiornati);
+  salva(); render();
+});
+function delPosizione(id){
+  const p = piatCorrente();
+  const x = p.posizioni.find(z=>z.id===id);
+  if(!confirm(`Togliere ${x.simbolo} dal portafoglio?`)) return;
+  p.posizioni = p.posizioni.filter(z=>z.id!==id);
+  registraValore(p, p.prezziAggiornati || oggi());
+  salva(); render();
+}
+/* tiene traccia del valore a una certa data, per il grafico */
+function registraValore(p, data){
+  if(!Array.isArray(p.storicoValore)) p.storicoValore = [];
+  const v = valorePortafoglio(p, valPiat(p));
+  const i = p.storicoValore.findIndex(x=>x.data===data);
+  if(i>=0) p.storicoValore[i].valore = v; else p.storicoValore.push({data, valore:v});
+  p.storicoValore.sort((a,b)=>a.data.localeCompare(b.data));
+}
+
+/* ==========================================================
+   INVESTIRE — la liquidita versata entra nelle monete
+   ========================================================== */
+let tipoInv = "compra";
+document.querySelectorAll("#iTipo button").forEach(b=>b.onclick=()=>{
+  tipoInv = b.dataset.v; setSeg("#iTipo", tipoInv);
+  $("#dlgInvT").textContent = tipoInv==="compra" ? "Investi la liquidità" : "Vendi e torna liquido";
+  totaleInv();
+});
+function totaleInv(){
+  const p = piatCorrente(), v = valPiat(p);
+  let tot = 0;
+  $("#iCampi").querySelectorAll("input[data-imp]").forEach(i=> tot += parseFloat(i.value)||0);
+  tot += parseFloat($("#iNuovoImp").value)||0;
+  const liq = calcola(p, v).liquido || 0;
+  const dopo = tipoInv==="compra" ? liq - tot : liq + tot;
+  $("#iTot").innerHTML = tipoInv==="compra"
+    ? `Stai mettendo nelle monete <b>${soldi(tot,v)}</b>. Dopo resteranno liquidi <b class="${dopo<0?"neg":""}">${soldi(dopo,v)}</b>.`
+      + (dopo < 0 ? `<br><b class="neg">Attenzione: stai investendo più di quanto risulta versato.</b>` : "")
+    : `Stai vendendo per <b>${soldi(tot,v)}</b>. Dopo saranno liquidi <b>${soldi(dopo,v)}</b>.`;
+}
+function apriInvesti(){
+  const p = piatCorrente(), v = valPiat(p);
+  tipoInv = "compra"; setSeg("#iTipo","compra");
+  $("#dlgInvT").textContent = "Investi la liquidità";
+  $("#iData").value = oggi();
+  $("#iDisp").value = soldi(calcola(p, v).liquido || 0, v);
+  $("#iCampi").innerHTML = (p.posizioni||[]).map(x=>`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <label style="flex:1;margin:0"><b>${esc(x.simbolo)}</b>
+        <span style="color:var(--txt2)"> · ${(+x.quantita||0).toLocaleString("it-IT",{maximumFractionDigits:8})}</span></label>
+      <input type="number" step="any" style="width:120px" data-imp="${x.id}" placeholder="importo ${simb(v)}">
+      <input type="number" step="any" style="width:130px" data-qta="${x.id}" placeholder="quantità">
+    </div>`).join("") || `<div class="hint">Nessuna moneta ancora: aggiungine una qui sotto.</div>`;
+  $("#iCampi").querySelectorAll("input").forEach(i=> i.addEventListener("input", totaleInv));
+  ["#iNuovaSigla","#iNuovoImp","#iNuovaQta","#iNuovoPrezzo"].forEach(sel=>{ $(sel).value=""; });
+  $("#iNuovoImp").addEventListener("input", totaleInv);
+  totaleInv();
+  $("#dlgInv").showModal();
+}
+$("#dlgInv").addEventListener("close", ()=>{
+  if($("#dlgInv").returnValue !== "ok") return;
+  const p = piatCorrente(), v = valPiat(p);
+  const data = $("#iData").value || oggi();
+  const verso = tipoInv === "compra" ? 1 : -1;
+  let fatto = false;
+
+  $("#iCampi").querySelectorAll("input[data-imp]").forEach(i=>{
+    const imp = parseFloat(i.value); if(isNaN(imp) || imp === 0) return;
+    const x = p.posizioni.find(z=>z.id===i.dataset.imp); if(!x) return;
+    const q = parseFloat($(`[data-qta="${x.id}"]`).value);
+    applicaInvestimento(p, x, verso*Math.abs(imp), isNaN(q)?null:verso*Math.abs(q), data);
+    fatto = true;
+  });
+
+  const sig = $("#iNuovaSigla").value.trim().toUpperCase();
+  const impN = parseFloat($("#iNuovoImp").value);
+  if(sig && !isNaN(impN) && impN !== 0){
+    let x = p.posizioni.find(z=>(z.simbolo||"").toUpperCase()===sig);
+    const qN = parseFloat($("#iNuovaQta").value);
+    const prN = parseFloat($("#iNuovoPrezzo").value);
+    if(!x){
+      x = {id:uid(), simbolo:sig, nome:"", quantita:0, prezzo: isNaN(prN)?0:prN,
+           valutaPrezzo:v, prezzoMedio:null, costo:0, fonteCosto:"totale", note:""};
+      p.posizioni.push(x);
+    }
+    applicaInvestimento(p, x, verso*Math.abs(impN), isNaN(qN)?null:verso*Math.abs(qN), data);
+    if(!isNaN(prN) && prN>0) x.prezzo = prN;
+    fatto = true;
+  }
+  if(!fatto) return;
+  if(!p.prezziAggiornati) p.prezziAggiornati = data;
+  registraValore(p, p.prezziAggiornati);
+  salva(); render();
+  toast(verso>0 ? "Investimento registrato ✔" : "Vendita registrata ✔");
+});
+/* aggiorna quantita, costo e prezzo medio della moneta, e tiene nota di quanto e' stato investito */
+function applicaInvestimento(p, x, importo, quantita, data){
+  if(!Array.isArray(p.allocazioni)) p.allocazioni = [];
+  p.allocazioni.push({id:uid(), data, posizioneId:x.id, simbolo:x.simbolo, importo,
+                      quantita: quantita || 0});
+  const qPrima = +x.quantita||0, cPrima = costoPosizione(x, valPiat(p));
+  if(quantita) x.quantita = Math.max(0, qPrima + quantita);
+  const cDopo = Math.max(0, cPrima + importo);
+  x.costo = cDopo; x.fonteCosto = "totale";
+  x.prezzoMedio = (+x.quantita > 0) ? cDopo / (+x.quantita) : null;
+}
+
+/* ==========================================================
+   SPOSTARE MONETE fra portafogli
+   ========================================================== */
+const portafogli = () => dati.piattaforme.filter(portafoglio);
+
+/* "quello che c'è oggi era già mio": da domani conta solo quanto sale o scende */
+function partiDaQui(){
+  const p = piatCorrente(), v = valPiat(p);
+  const ora = valorePortafoglio(p, v);
+  if(!confirm(`Considero i ${soldi(ora, v)} di oggi come punto di partenza.\n\n`
+    + `Da qui in avanti il guadagno conterà solo quanto sale o scende il mercato, `
+    + `più i depositi che registrerai.\n\nProcedo?`)) return;
+  p.valoreIniziale = ora;
+  p.inizioRegistrazione = oggi();
+  p.prezziAggiornati = oggi();
+  registraValore(p, oggi());
+  salva(); render();
+  toast("Punto di partenza impostato ✔");
+}
+
+function apriSposta(pre){
+  const p = piatCorrente();
+  const altri = portafogli().filter(x=>x.id!==p.id);
+  if(!altri.length){ alert("Serve un altro portafoglio dove mandarla.\n\nCrea una piattaforma in modalità Portafoglio."); return; }
+  if(!(p.posizioni||[]).length){ alert("Non hai monete da spostare."); return; }
+  $("#sMoneta").innerHTML = p.posizioni.map(x=>`<option value="${x.id}">${esc(x.simbolo)} · ${(+x.quantita||0)
+    .toLocaleString("it-IT",{maximumFractionDigits:8})}</option>`).join("");
+  $("#sDove").innerHTML = altri.map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join("");
+  $("#sData").value = oggi(); $("#sQta").value=""; $("#sFee").value=""; $("#sNote").value="";
+  if(pre){
+    const x = (p.posizioni||[]).find(z=>(z.simbolo||"").toUpperCase()===(pre.simbolo||"").toUpperCase());
+    if(x) $("#sMoneta").value = x.id;
+    $("#sQta").value = pre.quantita ?? "";
+    $("#sFee").value = pre.fee || "";
+    $("#sNote").value = pre.note || "";
+    $("#sData").value = pre.data || oggi();
+    if(pre.verso) $("#sDove").value = pre.verso;
+  }
+  infoSposta();
+  $("#dlgSpo").showModal();
+}
+function infoSposta(){
+  const p = piatCorrente();
+  const x = (p.posizioni||[]).find(z=>z.id===$("#sMoneta").value);
+  const q = parseFloat($("#sQta").value), fee = parseFloat($("#sFee").value)||0;
+  if(!x){ $("#sInfo").textContent = ""; return; }
+  if(isNaN(q)){
+    $("#sInfo").innerHTML = `Ne hai <b>${(+x.quantita||0).toLocaleString("it-IT",{maximumFractionDigits:8})} ${esc(x.simbolo)}</b>.`;
+    return;
+  }
+  const val = q * conv(x.prezzo, x.valutaPrezzo, valPiat(p));
+  const troppo = q > (+x.quantita||0) + 1e-12;
+  $("#sInfo").innerHTML = troppo
+    ? `<b class="neg">Non ne hai abbastanza: ne possiedi ${(+x.quantita||0).toLocaleString("it-IT",{maximumFractionDigits:8})}.</b>`
+    : `Valore spostato: <b>${soldi(val, valPiat(p))}</b>.
+       ${fee>0 ? `Arrivano <b>${(q-fee).toLocaleString("it-IT",{maximumFractionDigits:8})} ${esc(x.simbolo)}</b>, ${fee} restano di commissione.`
+               : `Arrivano tutte e ${q.toLocaleString("it-IT",{maximumFractionDigits:8})}.`}`;
+}
+["#sMoneta","#sQta","#sFee"].forEach(sel=> $(sel).addEventListener("input", infoSposta));
+$("#sMoneta").addEventListener("change", infoSposta);
+
+$("#dlgSpo").addEventListener("close", ()=>{
+  if($("#dlgSpo").returnValue !== "ok") return;
+  const pDa = piatCorrente();
+  const x = (pDa.posizioni||[]).find(z=>z.id===$("#sMoneta").value);
+  const pA = dati.piattaforme.find(z=>z.id===$("#sDove").value);
+  const q = parseFloat($("#sQta").value), fee = parseFloat($("#sFee").value)||0;
+  if(!x || !pA || isNaN(q) || q <= 0) return;
+  if(q > (+x.quantita||0) + 1e-12){ toast("Quantità superiore a quella che possiedi"); return; }
+  spostaMoneta(pDa, pA, x, q, fee, $("#sData").value || oggi(), $("#sNote").value.trim());
+  salva(); render(); toast(`${x.simbolo} spostat${x.simbolo.endsWith("A")?"a":"o"} su ${pA.nome} ✔`);
+});
+
+/* la moneta esce di qua ed entra di la; il valore viaggia come prelievo e deposito,
+   cosi nessuno dei due portafogli sembra aver guadagnato o perso qualcosa */
+function spostaMoneta(pDa, pA, x, q, fee, data, note){
+  const tid = uid();
+  const qArrivo = Math.max(0, q - fee);
+  const vDa = valPiat(pDa), vA = valPiat(pA);
+  const prezzoEur = conv(x.prezzo, x.valutaPrezzo, "EUR");
+  const valoreEur = q * prezzoEur;
+  const arrivoEur = qArrivo * prezzoEur;
+  const quotaCosto = (+x.quantita||0) > 0 ? costoPosizione(x, "EUR") * (q / (+x.quantita||0)) : 0;
+
+  /* --- di qua: meno quantita, meno costo, un prelievo che pareggia --- */
+  x.quantita = Math.max(0, (+x.quantita||0) - q);
+  const restoCosto = Math.max(0, costoPosizione(x, "EUR") - quotaCosto);
+  x.costo = conv(restoCosto, "EUR", vDa); x.fonteCosto = "totale";
+  x.prezzoMedio = (+x.quantita > 0) ? x.costo / (+x.quantita) : null;
+  pDa.allocazioni.push({id:uid(), data, posizioneId:x.id, simbolo:x.simbolo,
+    importo: -conv(valoreEur, "EUR", vDa), quantita: -q, trasf:tid});
+  pDa.movimenti.push({id:uid(), data, tipo:"prelievo", importo: conv(valoreEur,"EUR",vDa), contoId:"",
+    note:`${x.simbolo} verso ${pA.nome}${note?" · "+note:""}`, trasf:tid, spostamento:true});
+
+  /* --- di la: la moneta arriva, con il suo costo --- */
+  let y = (pA.posizioni||[]).find(z=>(z.simbolo||"").toUpperCase() === (x.simbolo||"").toUpperCase());
+  if(!y){
+    y = {id:uid(), simbolo:x.simbolo, nome:x.nome||"", quantita:0,
+         prezzo: conv(x.prezzo, x.valutaPrezzo, vA), valutaPrezzo:vA,
+         prezzoMedio:null, costo:0, fonteCosto:"totale", note:""};
+    pA.posizioni.push(y);
+  }
+  const costoPrima = costoPosizione(y, "EUR");
+  y.quantita = (+y.quantita||0) + qArrivo;
+  y.costo = conv(costoPrima + quotaCosto, "EUR", valPiat(pA)); y.fonteCosto = "totale";
+  y.prezzoMedio = (+y.quantita > 0) ? y.costo / (+y.quantita) : null;
+  pA.allocazioni.push({id:uid(), data, posizioneId:y.id, simbolo:y.simbolo,
+    importo: conv(arrivoEur, "EUR", vA), quantita: qArrivo, trasf:tid});
+  pA.movimenti.push({id:uid(), data, tipo:"deposito", importo: conv(arrivoEur,"EUR",vA), contoId:"",
+    note:`${x.simbolo} da ${pDa.nome}${note?" · "+note:""}`, trasf:tid, spostamento:true});
+
+  dati.spostamenti.push({id:tid, data, simbolo:x.simbolo, quantita:q, fee,
+    daId:pDa.id, aId:pA.id, quotaCostoEur:quotaCosto, prezzoEur, note:note||""});
+  if(!pA.prezziAggiornati) pA.prezziAggiornati = data;
+  registraValore(pDa, pDa.prezziAggiornati || data);
+  registraValore(pA, pA.prezziAggiornati || data);
+  return tid;
+}
+/* annullare uno spostamento rimette le quantita dove stavano */
+function annullaSpostamento(tid){
+  const sp = dati.spostamenti.find(z=>z.id===tid); if(!sp) return;
+  const pDa = dati.piattaforme.find(z=>z.id===sp.daId);
+  const pA  = dati.piattaforme.find(z=>z.id===sp.aId);
+  if(pDa){
+    const x = pDa.posizioni.find(z=>(z.simbolo||"").toUpperCase()===sp.simbolo.toUpperCase());
+    if(x){
+      x.quantita = (+x.quantita||0) + sp.quantita;
+      x.costo = conv(costoPosizione(x,"EUR") + sp.quotaCostoEur, "EUR", valPiat(pDa));
+      x.prezzoMedio = (+x.quantita>0) ? x.costo/(+x.quantita) : null;
+    }
+    pDa.allocazioni = (pDa.allocazioni||[]).filter(a=>a.trasf!==tid);
+    pDa.movimenti = pDa.movimenti.filter(m=>m.trasf!==tid);
+  }
+  if(pA){
+    const y = pA.posizioni.find(z=>(z.simbolo||"").toUpperCase()===sp.simbolo.toUpperCase());
+    if(y){
+      y.quantita = Math.max(0, (+y.quantita||0) - (sp.quantita - (sp.fee||0)));
+      y.costo = conv(Math.max(0, costoPosizione(y,"EUR") - sp.quotaCostoEur), "EUR", valPiat(pA));
+      y.prezzoMedio = (+y.quantita>0) ? y.costo/(+y.quantita) : null;
+      if(+y.quantita === 0 && !y.costo) pA.posizioni = pA.posizioni.filter(z=>z!==y);
+    }
+    pA.allocazioni = pA.allocazioni.filter(a=>a.trasf!==tid);
+    pA.movimenti = pA.movimenti.filter(m=>m.trasf!==tid);
+  }
+  dati.spostamenti = dati.spostamenti.filter(z=>z.id!==tid);
+}
+function eliminaSpostamento(tid){
+  const sp = dati.spostamenti.find(z=>z.id===tid); if(!sp) return;
+  const nomeA = (dati.piattaforme.find(z=>z.id===sp.aId)||{}).nome || "—";
+  if(!confirm(`Annullare lo spostamento di ${sp.quantita} ${sp.simbolo} verso ${nomeA}?\n\nLe quantità tornano come prima.`)) return;
+  annullaSpostamento(tid);
+  salva(); render(); toast("Spostamento annullato");
+}
+
+function aggiornaPrezzi(){
+  const p = piatCorrente();
+  if(!p.posizioni.length) return;
+  $("#wData").value = oggi();
+  $("#wCambio").value = +dati.cambioUsd || 1.08;
+  $("#wCampi").innerHTML = p.posizioni.map(x=>`
+    <div class="campo" style="display:flex;align-items:center;gap:12px">
+      <label style="flex:1;margin:0"><b>${esc(x.simbolo)}</b>
+        <span style="color:var(--txt2)"> · ${(+x.quantita||0).toLocaleString("it-IT",{maximumFractionDigits:8})}</span></label>
+      <span style="color:var(--txt2);width:16px;text-align:right">${simb(x.valutaPrezzo)}</span>
+      <input type="number" step="any" style="width:140px" data-pos="${x.id}" value="${x.prezzo ?? ""}" placeholder="prezzo">
+      <span style="color:var(--txt2);width:86px;font-size:12.5px" data-eco="${x.id}">${prezzoBreve(x.prezzo)}</span>
+    </div>`).join("");
+  const ricalcola = ()=>{
+    const k = parseFloat($("#wCambio").value) || (+dati.cambioUsd||1.08);
+    let tot = 0;
+    $("#wCampi").querySelectorAll("input[data-pos]").forEach(i=>{
+      const x = p.posizioni.find(z=>z.id===i.dataset.pos);
+      const pr = parseFloat(i.value)||0;
+      const eco = $(`[data-eco="${x.id}"]`); if(eco) eco.textContent = prezzoBreve(pr);
+      const e = x.valutaPrezzo==="USD" ? pr/k : pr;            // prima in euro
+      tot += (+x.quantita||0) * (valPiat(p)==="USD" ? e*k : e); // poi nella valuta della piattaforma
+    });
+    $("#wTot").textContent = soldi(tot, valPiat(p));
+  };
+  $("#wCampi").querySelectorAll("input[data-pos]").forEach(i=> i.addEventListener("input", ricalcola));
+  $("#wCambio").addEventListener("input", ricalcola);
+  ricalcola();
+  $("#dlgPrezzi").showModal();
+}
+$("#dlgPrezzi").addEventListener("close", ()=>{
+  if($("#dlgPrezzi").returnValue !== "ok") return;
+  const p = piatCorrente();
+  $("#wCampi").querySelectorAll("input[data-pos]").forEach(i=>{
+    const v = parseFloat(i.value);
+    if(!isNaN(v)){ const x = p.posizioni.find(z=>z.id===i.dataset.pos); if(x) x.prezzo = v; }
+  });
+  const k = parseFloat($("#wCambio").value);
+  if(k > 0 && k !== +dati.cambioUsd){ dati.cambioUsd = k; dati.cambioUsdData = $("#wData").value || oggi(); }
+  p.prezziAggiornati = $("#wData").value || oggi();
+  registraValore(p, p.prezziAggiornati);
+  salva(); render(); toast("Prezzi aggiornati ✔");
+});
+function delPiattaforma(id){
+  const p = dati.piattaforme.find(x=>x.id===id);
+  if(!confirm(`Eliminare "${p.nome}" con tutti i suoi movimenti e operazioni?\n\nL'operazione non è reversibile.`)) return;
+  p.movimenti.forEach(m=>scollega(m.id));      // toglie anche i riflessi sui conti
+  dati.piattaforme = dati.piattaforme.filter(x=>x.id!==id);
+  vistaCorrente = {sezione:"inv", tipo:"home"};
+  salva(); render();
+}
+
+/* ==========================================================
+   CONTI — inserimento e modifica
+   ========================================================== */
+/* chiavi "c:<id>" per i conti, "p:<id>" per le piattaforme */
+function opzioniTutti(sel, valore){
+  const g = (tit, righe) => righe.length ? `<optgroup label="${tit}">${righe}</optgroup>` : "";
+  $(sel).innerHTML =
+    g("Conti", dati.conti.map(c=>`<option value="c:${c.id}">${esc(c.nome)}</option>`).join("")) +
+    g("Investimenti", dati.piattaforme.map(x=>`<option value="p:${x.id}">${esc(x.nome)}</option>`).join(""));
+  if(valore) $(sel).value = valore;
+}
+const chiaveConto = k => (k||"").startsWith("c:") ? dati.conti.find(c=>c.id===k.slice(2)) : null;
+const chiavePiat  = k => (k||"").startsWith("p:") ? dati.piattaforme.find(x=>x.id===k.slice(2)) : null;
+const nomeChiave  = k => (chiaveConto(k) || chiavePiat(k) || {}).nome || "—";
+
+function opzioniConti(sel, valore, vuota){
+  $(sel).innerHTML = (vuota ? `<option value="">— nessun conto —</option>` : "")
+    + dati.conti.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join("");
+  if(valore) $(sel).value = valore;
+}
+/* dal saldo di oggi si risale a quello di partenza: basta togliere i movimenti gia' registrati */
+function saldoPartenzaDa(saldoOggi, contoId){
+  const mov = dati.movimentiConto.filter(m=>m.contoId===contoId)
+    .reduce((s,m)=> s + (m.tipo==="entrata" ? +m.importo||0 : -(+m.importo||0)), 0);
+  return saldoOggi - mov;
+}
+function aggiornaSaldoInfo(){
+  const v = parseFloat($("#cSaldoOggi").value);
+  const info = $("#cSaldoInfo");
+  if(isNaN(v)){
+    info.innerHTML = `Scrivi il saldo che vedi sul sito della banca e il punto di partenza lo calcolo io,
+      contando all'indietro tutti i movimenti che hai già caricato.`;
+    return;
+  }
+  const id = modifica ? modifica.id : null;
+  const n = id ? dati.movimentiConto.filter(m=>m.contoId===id).length : 0;
+  const part = saldoPartenzaDa(v, id);
+  info.innerHTML = `Con i <b>${n}</b> movimenti già caricati, il saldo di partenza risulta
+    <b>${eur(part)}</b>${n ? "" : " (non ci sono ancora movimenti: è il saldo di oggi)"}.
+    <br>Salvando, lo scrivo io nel campo qui sopra.`;
+}
+$("#cSaldoOggi").addEventListener("input", aggiornaSaldoInfo);
+
+let naturaScelta = "disponibile";
+document.querySelectorAll("#cNatura button").forEach(b=>b.onclick=()=>{
+  naturaScelta = b.dataset.v; setSeg("#cNatura", naturaScelta);
+});
+function nuovoConto(){
+  modifica = null;
+  $("#dlgContoT").textContent = "Nuovo conto";
+  $("#cNome").value=""; $("#cTipo").value=""; $("#cSaldo").value=""; $("#cNote").value="";
+  naturaScelta = "disponibile"; setSeg("#cNatura","disponibile");
+  $("#cSaldoOggi").value=""; aggiornaSaldoInfo();
+  $("#dlgConto").showModal();
+}
+function modConto(id){
+  modifica = dati.conti.find(c=>c.id===id);
+  $("#dlgContoT").textContent = "Modifica conto";
+  $("#cNome").value=modifica.nome; $("#cTipo").value=modifica.tipo||"";
+  $("#cSaldo").value=modifica.saldoIniziale ?? ""; $("#cNote").value=modifica.note||"";
+  naturaScelta = naturaConto(modifica); setSeg("#cNatura", naturaScelta);
+  $("#cSaldoOggi").value=""; aggiornaSaldoInfo();
+  $("#dlgConto").showModal();
+}
+$("#dlgConto").addEventListener("close", ()=>{
+  if($("#dlgConto").returnValue !== "ok") return;
+  const nome = $("#cNome").value.trim(); if(!nome) return;
+  const oggiBanca = parseFloat($("#cSaldoOggi").value);
+  const rec = {nome, tipo:$("#cTipo").value.trim(), natura:naturaScelta,
+    saldoIniziale: !isNaN(oggiBanca)
+      ? saldoPartenzaDa(oggiBanca, modifica ? modifica.id : null)
+      : (parseFloat($("#cSaldo").value)||0),
+    note:$("#cNote").value.trim()};
+  if(modifica) Object.assign(modifica, rec);
+  else dati.conti.push({id:uid(), ...rec});
+  salva(); render();
+});
+function delConto(id){
+  const c = dati.conti.find(x=>x.id===id);
+  const n = dati.movimentiConto.filter(m=>m.contoId===id).length;
+  if(!confirm(`Eliminare "${c.nome}"${n?` e i suoi ${n} movimenti`:""}?\n\nL'operazione non è reversibile.`)) return;
+  dati.conti = dati.conti.filter(x=>x.id!==id);
+  dati.movimentiConto = dati.movimentiConto.filter(m=>m.contoId!==id);
+  dati.piattaforme.forEach(p=>p.movimenti.forEach(m=>{ if(m.contoId===id) m.contoId = ""; }));
+  if(vistaCorrente.id===id) vistaCorrente.id = null;
+  salva(); render();
+}
+
+/* --- entrate e uscite --- */
+let tipoTr = "entrata";
+document.querySelectorAll("#tTipo button").forEach(b=>b.onclick=()=>{
+  tipoTr = b.dataset.v; setSeg("#tTipo", tipoTr); listaCategorie(); vestiTr();
+});
+/* mostra i campi giusti: per un trasferimento servono due conti, non una categoria */
+function vestiTr(){
+  const tr = tipoTr === "trasferimento";
+  $("#campoCat").style.display = tr ? "none" : "";
+  $("#campoInterno").style.display = tr ? "none" : "";
+  $("#campoA").style.display   = tr ? "" : "none";
+  $("#tContoLab").textContent  = tr ? "Da dove escono *" : "Conto *";
+  $("#dlgTrT").textContent = tr ? "Nuovo trasferimento"
+    : tipoTr === "entrata" ? "Nuova entrata" : "Nuova uscita";
+  if(tr){
+    const da = $("#tConto").value, a = $("#tA").value;
+    opzioniTutti("#tConto", da && da.includes(":") ? da : (dati.conti[0] ? "c:"+dati.conti[0].id : ""));
+    opzioniTutti("#tA", a && a.includes(":") ? a : "");
+  }else{
+    opzioniConti("#tConto", vistaCorrente.id || (dati.conti[0]||{}).id, false);
+  }
+  avvisoTr();
+}
+/* se una delle due parti e' in dollari, si dice subito quanto arriva */
+function avvisoTr(){
+  const h = $("#tHint");
+  if(tipoTr !== "trasferimento"){ h.textContent = ""; return; }
+  const imp = parseFloat($("#tImp").value);
+  const daK = $("#tConto").value, aK = $("#tA").value;
+  const pDa = chiavePiat(daK), pA = chiavePiat(aK);
+  const usd = (pA && valPiat(pA)==="USD") || (pDa && valPiat(pDa)==="USD");
+  if(daK && aK && daK === aK){ h.innerHTML = `<b class="neg">Stai scegliendo lo stesso conto due volte.</b>`; return; }
+  if(!usd || isNaN(imp)){
+    h.textContent = "Esce dal primo e arriva sul secondo: un'uscita di qua, un'entrata di là.";
+    return;
+  }
+  const dove = pA && valPiat(pA)==="USD" ? pA : pDa;
+  h.innerHTML = `Su <b>${esc(dove.nome)}</b> il movimento vale
+    <b>${soldi(conv(imp,"EUR","USD"),"USD")}</b> al cambio ${(+dati.cambioUsd||1.08).toFixed(4)}.`;
+}
+["#tImp","#tConto","#tA"].forEach(sel=> $(sel).addEventListener("input", avvisoTr));
+$("#tConto").addEventListener("change", avvisoTr);
+$("#tA").addEventListener("change", avvisoTr);
+function listaCategorie(){
+  $("#listaCatMov").innerHTML = (dati.categorie[tipoTr]||[]).map(c=>`<option>${esc(c)}</option>`).join("");
+}
+/* versoK / daK: chiavi "c:<id>" o "p:<id>" per partire con i campi gia' pieni */
+function nuovoTr(tipo, versoK, daK){
+  if(tipo === "trasferimento"){
+    if(dati.conti.length + dati.piattaforme.length < 2){
+      alert("Servono almeno due fra conti e piattaforme per fare un trasferimento."); return;
+    }
+  }else if(!dati.conti.length){ alert("Aggiungi prima un conto."); return; }
+  modifica = null; trasfInModifica = null; tipoTr = tipo; setSeg("#tTipo", tipo); listaCategorie();
+  $("#tData").value = oggi(); $("#tImp").value=""; $("#tCat").value=""; $("#tNote").value="";
+  $("#tInterno").checked = false;
+  if(tipo === "trasferimento"){ $("#tConto").value=""; $("#tA").value=""; }
+  vestiTr();
+  if(tipo === "trasferimento"){
+    if(daK) $("#tConto").value = daK;
+    if(versoK) $("#tA").value = versoK;
+    if(versoK && $("#tConto").value === versoK){          // evita di partire con lo stesso da entrambe le parti
+      const alt = [...dati.conti.map(c=>"c:"+c.id), ...dati.piattaforme.map(x=>"p:"+x.id)].find(k=>k!==versoK);
+      if(alt) $("#tConto").value = alt;
+    }
+    avvisoTr();
+  }
+  $("#dlgTr").showModal();
+}
+function modTr(id){
+  modifica = dati.movimentiConto.find(m=>m.id===id);
+  if(!modifica || modifica.origine || modifica.trasf) return;
+  tipoTr = modifica.tipo; setSeg("#tTipo", tipoTr); listaCategorie(); vestiTr();
+  $("#dlgTrT").textContent = "Modifica movimento";
+  $("#tData").value = modifica.data; $("#tImp").value = modifica.importo;
+  $("#tCat").value = modifica.categoria||""; $("#tNote").value = modifica.note||"";
+  $("#tInterno").checked = !!modifica.interno;
+  opzioniConti("#tConto", modifica.contoId, false);
+  $("#dlgTr").showModal();
+}
+$("#dlgTr").addEventListener("close", ()=>{
+  if($("#dlgTr").returnValue !== "ok"){ trasfInModifica = null; return; }
+  const imp = parseFloat($("#tImp").value); if(isNaN(imp)) return;
+  if(tipoTr === "trasferimento"){
+    const daK = $("#tConto").value, aK = $("#tA").value;
+    if(!daK || !aK || daK === aK){ toast("Scegli due conti diversi"); trasfInModifica = null; return; }
+    const data = $("#tData").value || oggi();
+    if(trasfInModifica){ eliminaTrasferimento(trasfInModifica); trasfInModifica = null; }
+    creaTrasferimento(data, Math.abs(imp), daK, aK, $("#tNote").value.trim());
+    meseVista = periodoDi(data);
+    salva(); render(); toast("Trasferimento registrato ✔");
+    return;
+  }
+  const cat = $("#tCat").value.trim();
+  aggiungiCategoria(tipoTr, cat);
+  const rec = {data:$("#tData").value||oggi(), tipo:tipoTr, importo:Math.abs(imp),
+    contoId:$("#tConto").value, categoria:cat, note:$("#tNote").value.trim(),
+    interno: $("#tInterno").checked};
+  if(cat && rec.note) imparaRegola(rec.note, cat);   // la correzione a mano insegna come l'importazione
+  if(modifica) Object.assign(modifica, rec);
+  else dati.movimentiConto.push({id:uid(), ...rec});
+  meseVista = periodoDi(rec.data);
+  salva(); render();
+});
+/* muove denaro da una parte all'altra: una uscita di qua, una entrata di la */
+function creaTrasferimento(data, imp, daK, aK, note){
+  const tid = uid();
+  const cDa = chiaveConto(daK), cA = chiaveConto(aK);
+  const pDa = chiavePiat(daK),  pA = chiavePiat(aK);
+  const eti = n => n ? " · " + n : "";
+
+  const marchio = {trasf:tid, trDa:daK, trA:aK, notaTrasf:note||"", trasfEur:imp};
+
+  if(cDa && cA){                                   // conto → conto
+    dati.movimentiConto.push({id:uid(), data, contoId:cDa.id, tipo:"uscita", importo:imp,
+      categoria:"Trasferimento", note:`Verso ${cA.nome}${eti(note)}`, ...marchio, interno:true});
+    dati.movimentiConto.push({id:uid(), data, contoId:cA.id, tipo:"entrata", importo:imp,
+      categoria:"Trasferimento", note:`Da ${cDa.nome}${eti(note)}`, ...marchio, interno:true});
+  }
+  else if(cDa && pA){                              // conto → investimento (deposito)
+    const mov = {id:uid(), data, tipo:"deposito", importo:conv(imp,"EUR",valPiat(pA)),
+      contoId:cDa.id, note:note||"", ...marchio};
+    pA.movimenti.push(mov); sincronizza(mov, pA);
+    Object.assign(collegato(mov.id) || {}, marchio);
+  }
+  else if(pDa && cA){                              // investimento → conto (prelievo)
+    const mov = {id:uid(), data, tipo:"prelievo", importo:conv(imp,"EUR",valPiat(pDa)),
+      contoId:cA.id, note:note||"", ...marchio};
+    pDa.movimenti.push(mov); sincronizza(mov, pDa);
+    Object.assign(collegato(mov.id) || {}, marchio);
+  }
+  else if(pDa && pA){                              // investimento → investimento
+    pDa.movimenti.push({id:uid(), data, tipo:"prelievo", importo:conv(imp,"EUR",valPiat(pDa)),
+      contoId:"", note:`Verso ${pA.nome}${eti(note)}`, ...marchio});
+    pA.movimenti.push({id:uid(), data, tipo:"deposito", importo:conv(imp,"EUR",valPiat(pA)),
+      contoId:"", note:`Da ${pDa.nome}${eti(note)}`, ...marchio});
+  }
+  return tid;
+}
+/* ritrova un trasferimento da una qualsiasi delle sue gambe */
+function datiTrasferimento(tid){
+  const gambe = [...dati.movimentiConto.filter(m=>m.trasf===tid)];
+  dati.piattaforme.forEach(p=> p.movimenti.filter(m=>m.trasf===tid).forEach(m=>gambe.push({...m, piat:p})));
+  if(!gambe.length) return null;
+  const g = gambe.find(x=>x.trDa) || gambe[0];
+  let imp = g.trasfEur;
+  if(imp == null){                                   // trasferimenti creati prima di questa versione
+    const conto = gambe.find(x=>!x.piat);
+    imp = conto ? +conto.importo||0 : conv(g.importo, valPiat(g.piat), "EUR");
+  }
+  let nota = g.notaTrasf;
+  if(nota == null) nota = (g.note||"").includes(" · ") ? g.note.split(" · ").slice(1).join(" · ") : "";
+  return {data:g.data, importo:imp, daK:g.trDa || "", aK:g.trA || "", nota};
+}
+let trasfInModifica = null;
+function apriTrasferimento(tid){
+  const sp = (dati.spostamenti||[]).find(z=>z.id===tid);
+  if(sp){                                  // spostamento di monete: si rifa, ma senza perdere niente
+    const pDa = dati.piattaforme.find(x=>x.id===sp.daId);
+    const pA  = dati.piattaforme.find(x=>x.id===sp.aId);
+    if(!pDa || !pA){ toast("Portafoglio non trovato"); return; }
+    if(!confirm(`Per cambiare lo spostamento di ${sp.quantita} ${sp.simbolo} lo annullo e riapro la finestra con i dati dentro.
+
+Procedo?`)) return;
+    annullaSpostamento(tid);
+    salva();
+    vistaCorrente = {sezione:"inv", tipo:"dettaglio", id:pDa.id, tab:"operazioni"};
+    render();
+    apriSposta({simbolo:sp.simbolo, quantita:sp.quantita, fee:sp.fee, verso:pA.id, data:sp.data, note:sp.note});
+    return;
+  }
+  const t = datiTrasferimento(tid);
+  if(!t) return;
+  if(!t.daK || !t.aK){
+    alert("Questo trasferimento è stato creato prima dell'aggiornamento: eliminalo e rifallo.");
+    return;
+  }
+  trasfInModifica = tid;
+  modifica = null; tipoTr = "trasferimento"; setSeg("#tTipo","trasferimento"); listaCategorie();
+  $("#tData").value = t.data; $("#tImp").value = t.importo; $("#tNote").value = t.nota || "";
+  vestiTr();
+  $("#tConto").value = t.daK; $("#tA").value = t.aK;
+  $("#dlgTrT").textContent = "Modifica trasferimento";
+  avvisoTr();
+  $("#dlgTr").showModal();
+}
+
+/* eliminare una gamba elimina anche l'altra: un trasferimento a meta non esiste */
+function eliminaTrasferimento(tid){
+  /* se dietro c'e' uno spostamento di monete, la strada e' un'altra:
+     li vanno rimesse a posto anche le quantita, non solo i movimenti */
+  if((dati.spostamenti||[]).some(z=>z.id===tid)) return annullaSpostamento(tid);
+  dati.piattaforme.forEach(p=>{
+    p.movimenti.filter(m=>m.trasf===tid).forEach(m=>scollega(m.id));
+    p.movimenti = p.movimenti.filter(m=>m.trasf!==tid);
+  });
+  dati.movimentiConto = dati.movimentiConto.filter(m=>m.trasf!==tid);
+}
+
+function eliminaTrasf(tid){
+  const t = datiTrasferimento(tid);
+  const dove = t ? ` di ${eur(t.importo)} da ${esc(nomeChiave(t.daK))} a ${esc(nomeChiave(t.aK))}` : "";
+  if(!confirm(`Eliminare il trasferimento${dove}?\n\nSparisce da tutte e due le parti.`)) return;
+  eliminaTrasferimento(tid);
+  salva(); render(); toast("Trasferimento eliminato");
+}
+function delTr(id){
+  const m = dati.movimentiConto.find(x=>x.id===id);
+  if(!m || m.origine) return;
+  if(m.trasf){
+    if(!confirm("Eliminare il trasferimento?\n\nSparisce da tutti e due i conti.")) return;
+    eliminaTrasferimento(m.trasf);
+  }else{
+    if(!confirm("Eliminare questo movimento?")) return;
+    dati.movimentiConto = dati.movimentiConto.filter(x=>x.id!==id);
+  }
+  salva(); render();
+}
+
+/* ==========================================================
+   IMPORTAZIONE — movimenti incollati dal sito della banca
+   ========================================================== */
+const MESI_BREVI = {gen:1,feb:2,mar:3,apr:4,mag:5,giu:6,lug:7,ago:8,set:9,ott:10,nov:11,dic:12};
+
+/* riconosce 9 Settembre 2026 · 10/09/2026 · 10-09-26 · 2026-09-10 */
+function leggiData(riga, annoDefault){
+  const valida = (a, m, g) =>
+    (m >= 1 && m <= 12 && g >= 1 && g <= 31 && a >= 2000 && a <= 2100)
+      ? `${a}-${String(m).padStart(2,"0")}-${String(g).padStart(2,"0")}` : null;
+  let m;
+  /* 9 Settembre 2026 — la forma usata dalle liste movimenti */
+  m = riga.match(/\b(\d{1,2})\s+([a-zA-ZàèéìòùÀÈÉÌÒÙ]{3,})\.?\s*(\d{4})?/);
+  if(m){
+    const mese = MESI_BREVI[m[2].slice(0,3).toLowerCase()];
+    if(mese){
+      const d = valida(m[3] ? +m[3] : annoDefault, mese, +m[1]);
+      if(d) return d;
+    }
+  }
+  /* 2026-09-10 */
+  m = riga.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+  if(m){ const d = valida(+m[1], +m[2], +m[3]); if(d) return d; }
+  /* 10/09/2026 · 10-09-26 · 10/09 */
+  m = riga.match(/\b(\d{1,2})[\/-](\d{1,2})(?:[\/-](\d{2,4}))?\b/);
+  if(m){
+    const a = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : annoDefault;
+    const d = valida(a, +m[2], +m[1]); if(d) return d;
+  }
+  /* 10.09.2026 — col punto pretendo l'anno, altrimenti si confonde con gli importi */
+  m = riga.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})\b/);
+  if(m){
+    const a = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+    const d = valida(a, +m[2], +m[1]); if(d) return d;
+  }
+  return null;
+}
+
+/* riconosce 1.590,81 · -7, 18 € · -150 € · +1,90 · 45.20 (formato inglese) */
+function leggiImporti(riga){
+  const trovati = [];
+  const schemi = [
+    /([-+−])?\s?€?\s?(\d{1,3}(?:\.\d{3})+|\d+)\s*,\s*(\d{1,2})(?!\d)/g,   // italiano, anche con spazio dopo la virgola
+    /([-+−])?\s?€?\s?(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)/g,           // inglese
+    /([-+−])?\s?(\d{1,3}(?:\.\d{3})*|\d+)\s*€/g                            // intero seguito da €
+  ];
+  schemi.forEach((re, k)=>{
+    let m;
+    while((m = re.exec(riga)) !== null){
+      let v;
+      if(k === 0)      v = parseFloat(m[2].replace(/\./g,"") + "." + (m[3]||"0").padEnd(2,"0"));
+      else if(k === 1) v = parseFloat(m[2].replace(/,/g,"") + "." + m[3]);
+      else             v = parseFloat(m[2].replace(/\./g,""));
+      if(isNaN(v)) continue;
+      trovati.push({pos:m.index, valore:(m[1]==="-"||m[1]==="−") ? -v : v, segnato:!!m[1], testo:m[0]});
+    }
+  });
+  trovati.sort((a,b)=>a.pos-b.pos);
+  const puliti = [];                       // scarta i doppioni sovrapposti (-7, 18 € e -7.18 €)
+  trovati.forEach(x=>{
+    const accavalla = puliti.some(y=> x.pos < y.pos + y.testo.length && y.pos < x.pos + x.testo.length);
+    if(!accavalla) puliti.push(x);
+  });
+  return puliti;
+}
+
+/* la descrizione e' quello che resta togliendo importi, date e diciture di servizio */
+const MESI_TESTO = "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|gen|feb|mar|apr|mag|giu|lug|ago|set|sett|ott|nov|dic";
+function soloTesto(riga){
+  return riga
+    .replace(/dati\s+oscurat[oi]/ig, " ")
+    .replace(/([-+−])?\s?\d{1,3}(?:[.,]\d{3})*(?:\s*[.,]\s*\d{1,2})?\s*€/g, " ")
+    .replace(/([-+−])?\s?\d{1,3}(?:\.\d{3})*\s*,\s*\d{1,2}(?!\d)/g, " ")
+    .replace(/([-+−])?\b\d+\.\d{2}\b/g, " ")
+    .replace(new RegExp("\\b\\d{1,2}\\s+(" + MESI_TESTO + ")\\.?\\s*\\d{0,4}", "ig"), " ")
+    .replace(/\b\d{1,2}[\/\.-]\d{1,2}([\/\.-]\d{2,4})?\b/g, " ")
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ")
+    .replace(/[;|]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s.,;:€-]+|[\s.,;:€-]+$/g, "")
+    .trim();
+}
+
+/* dalla descrizione si capisce quasi sempre se sono soldi che entrano o che escono */
+function tipoAuto(desc, imp){
+  if(imp < 0) return "uscita";
+  if(/accredit|stipendio|emolument|bonifico\s+da|ricevut|versament|rimbors|storno|interess|cashback|entrat/i.test(desc)) return "entrata";
+  return "uscita";
+}
+
+const REGOLE_BASE = [
+  [/esselunga|conad|coop|lidl|eurospin|carrefour|penny|despar|aspiag|sigma|crai|superm|ipermerc|mercato|alimentar|discount|panific|macell|fruttiv/i, "Spesa"],
+  [/enel|eni\b|hera|a2a|acea|iren|sorgenia|edison|bolletta|energia|gas\b|acqua|luce/i, "Bollette"],
+  [/tim\b|vodafone|windtre|wind\b|iliad|fastweb|sky\b|telecom|telefon/i, "Bollette"],
+  [/benzin|carburant|esso|q8|tamoil|ip\s|autostrad|telepass|meccanic|gomm|assicuraz.*auto|bollo auto|revision/i, "Auto"],
+  [/farmacia|parafarm|medic|dentist|analisi|ospedal|ticket|ottic/i, "Salute"],
+  [/netflix|spotify|disney|dazn|prime video|cinema|ristorant|pizzer|trattoria|osteria|bar\b|caff[eè]|pub\b|gelat|just\s?eat|glovo|deliveroo|amazon/i, "Svago"],
+  [/anthropic|claude|openai|chatgpt|google\s?one|icloud|microsoft|adobe|canva|abbonament|subscription|\bsub\b/i, "Abbonamenti"],
+  [/ricarica conto|ricarica/i, "Giroconto"],
+  [/affitto|mutuo|condominio|idraulic|elettricist|arredo|ikea|mobili/i, "Casa"],
+  [/stipendio|emolument|retribuzion/i, "Stipendio"],
+  [/prelievo|prelev|atm\b/i, "Contanti"],
+  [/commission|canone|imposta|bollo|spese tenuta/i, "Banca"]
+];
+function regolaUtente(desc){
+  const d = (desc||"").toLowerCase();
+  for(const r of dati.regoleCat) if(r.chiave && d.includes(r.chiave.toLowerCase())) return r.categoria;
+  return "";
+}
+function categoriaAuto(desc, tipo){
+  const d = (desc||"");
+  const mia = regolaUtente(d); if(mia) return mia;
+  if(tipo === "entrata"){
+    if(/stipendio|emolument|retribuzion/i.test(d)) return "Stipendio";
+    if(/rimbors|storno/i.test(d)) return "Rimborso";
+  }
+  for(const [re, cat] of REGOLE_BASE) if(re.test(d)) return cat;
+  return "";
+}
+/* impara: la parola piu' lunga della descrizione diventa la chiave per la prossima volta */
+function imparaRegola(desc, categoria){
+  if(!categoria) return;
+  const parola = (desc||"").split(/[^A-Za-zÀ-ù0-9]+/)
+    .filter(w=>w.length>3 && !/^(carta|pagamento|bonifico|addebito|acquisto|operazione|del|per|con|data|ore)$/i.test(w))
+    .sort((a,b)=>b.length-a.length)[0];
+  if(!parola) return;
+  const gia = dati.regoleCat.find(r=>r.chiave.toLowerCase()===parola.toLowerCase());
+  if(gia) gia.categoria = categoria;
+  else dati.regoleCat.push({chiave:parola, categoria});
+}
+
+/* ==========================================================
+   COLORI DELLE CATEGORIE
+   ========================================================== */
+const TAVOLOZZA = ["#3b82f6","#0891b2","#0d9488","#16a34a","#65a30d","#c07d10","#ea580c","#dc2626",
+                   "#db2777","#a21caf","#7c3aed","#4f46e5","#1e40af","#047857","#92400e","#64748b"];
+const rgbDi = hex => {
+  const h = (hex||"#64748b").replace("#","");
+  const v = h.length === 3 ? h.split("").map(c=>c+c).join("") : h;
+  return [parseInt(v.slice(0,2),16), parseInt(v.slice(2,4),16), parseInt(v.slice(4,6),16)];
+};
+const chiaro = hex => {                       // quanto e' luminoso, per scegliere il colore del testo
+  const [r,g,b] = rgbDi(hex);
+  return (0.299*r + 0.587*g + 0.114*b) / 255;
+};
+/* una categoria senza colore scelto ne riceve comunque uno sempre uguale, ricavato dal nome */
+function coloreCat(nome){
+  const scelto = dati.coloriCat[nome];
+  if(scelto && scelto.tinta) return {tinta:scelto.tinta, opacita: scelto.opacita != null ? +scelto.opacita : 1, auto:false};
+  let somma = 0;
+  for(const c of (nome||"")) somma = (somma * 31 + c.charCodeAt(0)) % 100000;
+  return {tinta: TAVOLOZZA[somma % TAVOLOZZA.length], opacita: 0.22, auto:true};
+}
+function stileCat(nome){
+  const {tinta, opacita} = coloreCat(nome);
+  const [r,g,b] = rgbDi(tinta);
+  const testo = opacita >= 0.5 ? (chiaro(tinta) > 0.62 ? "#10171f" : "#ffffff") : tinta;
+  return `background:rgba(${r},${g},${b},${opacita});color:${testo}`;
+}
+const pallinoCat = nome => {
+  const {tinta} = coloreCat(nome);
+  return `<span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${tinta};flex:none"></span>`;
+};
+
+/* firma di un movimento: serve a non importare due volte la stessa riga */
+const firmaMov = (data, importo, desc) =>
+  `${data}|${(+importo||0).toFixed(2)}|${(desc||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,28)}`;
+
+/* il cuore: dal testo incollato tira fuori i movimenti.
+   Regola: una data vale finche' non ne arriva un'altra; ogni importo chiude un movimento. */
+function leggiMovimenti(testo, anno){
+  const righe = testo.split(/\r?\n/).map(r=>r.replace(/\t/g," | ").trim()).filter(r=>r.length);
+  const out = [];
+  let dataCorrente = null, desc = "";
+  righe.forEach(riga=>{
+    const importi = leggiImporti(riga);
+    let senzaImporti = riga;
+    importi.forEach(i=> senzaImporti = senzaImporti.split(i.testo).join(" "));
+    senzaImporti = senzaImporti.replace(/([-+−])?\s?\d+[.,]\d{1,2}\s*€/g," ")
+                               .replace(/([-+−])\s?\d+[.,]\d{1,2}/g," ")
+                               .replace(/([-+−])?\s?\d+\s*€/g," ");
+    const data = leggiData(senzaImporti, anno);
+    const testoRiga = soloTesto(riga);
+    if(data) dataCorrente = data;
+    if(testoRiga) desc += (desc ? " " : "") + testoRiga;
+    if(importi.length && dataCorrente){
+      out.push({data:dataCorrente, descrizione:desc, importo:importi[0].valore, segnato:importi[0].segnato});
+      desc = "";
+    }
+  });
+  return out.map(m=>{
+    let d = (m.descrizione || "").trim();
+    const senzaGeneriche = d.replace(/\b(pagamento pos|pagamento con carta|pagamento carta|operazione)\b/ig,"")
+                            .replace(/\s{2,}/g," ").trim();
+    if(senzaGeneriche.length > 2) d = senzaGeneriche;      // via le diciture ripetute, se resta il nome vero
+    const tipo = m.segnato ? (m.importo < 0 ? "uscita" : "entrata") : tipoAuto(d, m.importo);
+    return {data:m.data, descrizione: d || "(senza descrizione)",
+            importo:Math.abs(m.importo), tipo, categoria:categoriaAuto(d, tipo)};
+  });
+}
+
+/* ripassa le categorie sui movimenti gia' registrati del periodo mostrato */
+function riapplicaCategorie(){
+  const mov = movDi(vistaCorrente.id, meseVista).filter(m=>!m.trasf && !m.origine);
+  const cambi = [];
+  mov.forEach(m=>{
+    /* una regola tua vince anche su una categoria gia' scritta;
+       le regole predefinite intervengono solo dove non c'e' ancora niente */
+    const nuova = regolaUtente(m.note) || (m.categoria ? "" : categoriaAuto(m.note, m.tipo));
+    if(nuova && nuova !== m.categoria) cambi.push({m, da:m.categoria || "senza categoria", a:nuova});
+  });
+  if(!cambi.length){ toast("Le categorie di questo periodo sono già a posto"); return; }
+  const righe = cambi.slice(0,12).map(c=>`· ${(c.m.note||"").slice(0,34)}   ${c.da} → ${c.a}`).join(String.fromCharCode(10));
+  const extra = cambi.length > 12 ? `
+… e altri ${cambi.length-12}` : "";
+  if(!confirm(`Aggiorno ${cambi.length} movimenti di ${nomePeriodo(meseVista)}:
+
+${righe}${extra}
+
+Procedo?`)) return;
+  cambi.forEach(c=>{ c.m.categoria = c.a; aggiungiCategoria(c.m.tipo, c.a); });
+  salva(); render();
+  toast(`${cambi.length} movimenti aggiornati ✔`);
+}
+
+/* --- finestra di importazione --- */
+let letti = [];
+function apriImporta(){
+  if(!dati.conti.length){ alert("Aggiungi prima un conto."); return; }
+  letti = [];
+  opzioniConti("#mpConto", vistaCorrente.id || dati.conti[0].id, false);
+  $("#mpAnno").value = new Date().getFullYear();
+  $("#mpTesto").value = "";
+  $("#mpAnteprima").innerHTML = "";
+  $("#mpEsito").textContent = "";
+  $("#mpConferma").disabled = true;
+  $("#dlgImp").showModal();
+}
+$("#mpLeggi").onclick = ()=>{
+  const testo = $("#mpTesto").value;
+  if(!testo.trim()){ $("#mpEsito").textContent = "Incolla prima qualcosa."; return; }
+  letti = leggiMovimenti(testo, +$("#mpAnno").value || new Date().getFullYear());
+  if(!letti.length){
+    $("#mpEsito").innerHTML = `<b class="neg">Non ho riconosciuto nessun movimento.</b> Servono almeno una data e un importo per riga.`;
+    $("#mpAnteprima").innerHTML = ""; $("#mpConferma").disabled = true;
+    return;
+  }
+  /* doppioni: gia' presenti su questo conto */
+  const conto = $("#mpConto").value;
+  const gia = new Set(dati.movimentiConto.filter(m=>m.contoId===conto)
+    .map(m=> m.firma || firmaMov(m.data, m.importo, m.note)));
+  letti.forEach(r=>{
+    r.catProposta = r.categoria || "";
+    r.firma = firmaMov(r.data, r.importo, r.descrizione);
+    r.doppio = gia.has(r.firma);
+    r.prendi = !r.doppio;
+  });
+  const nDoppi = letti.filter(r=>r.doppio).length;
+  $("#mpEsito").innerHTML = `Trovati <b>${letti.length}</b> movimenti`
+    + (nDoppi ? ` · <b>${nDoppi}</b> già presenti, lasciati fuori` : "")
+    + ` · controlla e correggi qui sotto.`;
+  disegnaAnteprima();
+};
+function disegnaAnteprima(){
+  const cats = [...new Set([...dati.categorie.uscita, ...dati.categorie.entrata])];
+  $("#mpAnteprima").innerHTML = `<div class="imp-tab"><table>
+    <thead><tr>
+      <th style="width:34px"><input type="checkbox" id="mpTutti" checked title="Seleziona tutto"></th>
+      <th>Data</th><th class="desc">Descrizione</th><th class="num">Importo</th><th>Tipo</th><th>Categoria</th>
+    </tr></thead>
+    <tbody>${letti.map((r,i)=>`<tr class="${r.doppio?"gia":""}">
+      <td><input type="checkbox" data-i="${i}" data-k="prendi" ${r.prendi?"checked":""}></td>
+      <td><input type="date" data-i="${i}" data-k="data" value="${r.data}" style="width:135px"></td>
+      <td class="desc"><input data-i="${i}" data-k="descrizione" value="${esc(r.descrizione)}">
+        ${r.doppio?`<div style="font-size:11px;color:var(--warn)">già importato</div>`:""}</td>
+      <td class="num"><input type="number" step="0.01" data-i="${i}" data-k="importo" value="${r.importo}" style="width:100px;text-align:right"></td>
+      <td><select data-i="${i}" data-k="tipo" style="width:92px">
+        <option value="uscita" ${r.tipo==="uscita"?"selected":""}>Uscita</option>
+        <option value="entrata" ${r.tipo==="entrata"?"selected":""}>Entrata</option></select></td>
+      <td><input data-i="${i}" data-k="categoria" list="mpCats" value="${esc(r.categoria||"")}" style="width:130px"></td>
+    </tr>`).join("")}</tbody></table>
+    <datalist id="mpCats">${cats.map(c=>`<option>${esc(c)}</option>`).join("")}</datalist></div>
+    <div class="hint" style="margin-top:8px">Le categorie che scrivi a mano vengono ricordate:
+      la prossima volta l'app le riconosce da sola. Le trovi nel menu ☰ → <b>🏷 Categorie automatiche</b>,
+      dove puoi correggerle.</div>`;
+
+  $("#mpAnteprima").querySelectorAll("input,select").forEach(el=>{
+    if(el.id === "mpTutti") return;
+    el.addEventListener("input", e=>{
+      const i = +e.target.dataset.i, k = e.target.dataset.k;
+      letti[i][k] = (k === "prendi") ? e.target.checked
+        : (k === "importo") ? Math.abs(parseFloat(e.target.value)||0)
+        : e.target.value;
+      $("#mpConferma").disabled = !letti.some(r=>r.prendi);
+    });
+  });
+  $("#mpTutti").addEventListener("change", e=>{
+    letti.forEach(r=> r.prendi = e.target.checked);
+    disegnaAnteprima();
+    $("#mpConferma").disabled = !e.target.checked;
+  });
+  $("#mpConferma").disabled = !letti.some(r=>r.prendi);
+}
+$("#dlgImp").addEventListener("close", ()=>{
+  if($("#dlgImp").returnValue !== "ok") return;
+  const conto = $("#mpConto").value;
+  const scelti = letti.filter(r=>r.prendi);
+  if(!scelti.length) return;
+  letti.forEach(r=>{                       // le correzioni valgono anche sulle righe lasciate fuori
+    const cat = (r.categoria||"").trim();
+    if(cat && cat !== (r.catProposta||"")){ aggiungiCategoria(r.tipo, cat); imparaRegola(r.descrizione, cat); }
+  });
+  scelti.forEach(r=>{
+    const cat = (r.categoria||"").trim();
+    if(cat){ aggiungiCategoria(r.tipo, cat); imparaRegola(r.descrizione, cat); }
+    dati.movimentiConto.push({id:uid(), data:r.data, tipo:r.tipo, importo:Math.abs(+r.importo||0),
+      contoId:conto, categoria:cat, note:r.descrizione,
+      firma: firmaMov(r.data, r.importo, r.descrizione), importato:true});
+  });
+  meseVista = scelti[scelti.length-1].data.slice(0,7);
+  letti = [];
+  salva(); render();
+  toast(`${scelti.length} movimenti importati ✔`);
+});
+
+/* --- ricorrenti --- */
+let tipoRic = "uscita";
+document.querySelectorAll("#rTipo button").forEach(b=>b.onclick=()=>{
+  tipoRic = b.dataset.v; setSeg("#rTipo", tipoRic);
+});
+function gestisciRicorrenti(){
+  const righe = dati.ricorrenti.map(r=>`<tr>
+      <td><b>${esc(r.nome)}</b></td>
+      <td><span class="pill ${r.tipo==="entrata"?"dep":"pre"}">${r.tipo==="entrata"?"Entrata":"Uscita"}</span></td>
+      <td class="num ${r.tipo==="entrata"?"pos":"neg"}"><b>${r.tipo==="entrata"?"+":"−"}${eur(r.importo)}</b></td>
+      <td class="num">giorno ${r.giorno||1}</td>
+      <td>${esc(nomeConto(r.contoId))}</td>
+      <td>${r.categoria?`<span class="pill cat">${esc(r.categoria)}</span>`:"—"}</td>
+      <td>${r.ultimaGenerata===periodoDi(oggi())?`<span style="color:var(--pos)">già registrata</span>`:`<span style="color:var(--txt2)">da registrare</span>`}</td>
+      <td><div class="azioni">
+        <button class="icon" title="Modifica" onclick="modRicorrente('${r.id}')">✎</button>
+        <button class="icon del" title="Elimina" onclick="delRicorrente('${r.id}')">🗑</button></div></td>
+    </tr>`).join("");
+  vistaCorrente.tipo = "ricorrenti";
+  $("#vista").innerHTML = `
+    <button class="back" onclick="vaiSezione('conti')">← Torna ai conti</button>
+    <div class="sec-head"><h2>Movimenti ricorrenti</h2><div class="spacer"></div>
+      <button class="btn primary sm" onclick="nuovaRicorrente()">+ Nuova ricorrente</button></div>
+    <p style="color:var(--txt2);font-size:13.5px;margin:0 0 14px">
+      Affitto, bollette, abbonamenti, stipendio: li imposti una volta e ogni mese, dal giorno indicato,
+      compaiono nei conti tra quelli da confermare. Nulla viene registrato senza il tuo clic.</p>
+    ${dati.ricorrenti.length ? `<div class="tbox"><table>
+      <thead><tr><th>Nome</th><th>Tipo</th><th class="num">Importo</th><th class="num">Quando</th>
+        <th>Conto</th><th>Categoria</th><th>Questo mese</th><th></th></tr></thead>
+      <tbody>${righe}</tbody></table></div>`
+      : `<div class="vuoto">Nessun movimento ricorrente impostato.</div>`}`;
+}
+function nuovaRicorrente(){
+  if(!dati.conti.length){ alert("Aggiungi prima un conto."); return; }
+  modifica = null; tipoRic = "uscita"; setSeg("#rTipo","uscita");
+  $("#dlgRicT").textContent = "Nuova spesa ricorrente";
+  $("#rNome").value=""; $("#rImp").value=""; $("#rGiorno").value=1; $("#rCat").value="";
+  opzioniConti("#rConto", dati.conti[0].id, false);
+  $("#dlgRic").showModal();
+}
+function modRicorrente(id){
+  modifica = dati.ricorrenti.find(r=>r.id===id);
+  tipoRic = modifica.tipo; setSeg("#rTipo", tipoRic);
+  $("#dlgRicT").textContent = "Modifica ricorrente";
+  $("#rNome").value=modifica.nome; $("#rImp").value=modifica.importo;
+  $("#rGiorno").value=modifica.giorno||1; $("#rCat").value=modifica.categoria||"";
+  opzioniConti("#rConto", modifica.contoId, false);
+  $("#dlgRic").showModal();
+}
+$("#dlgRic").addEventListener("close", ()=>{
+  if($("#dlgRic").returnValue !== "ok") return;
+  const nome = $("#rNome").value.trim(), imp = parseFloat($("#rImp").value);
+  if(!nome || isNaN(imp)) return;
+  const cat = $("#rCat").value.trim();
+  aggiungiCategoria(tipoRic, cat);
+  const rec = {nome, tipo:tipoRic, importo:Math.abs(imp), giorno:Math.min(31,Math.max(1,+$("#rGiorno").value||1)),
+    contoId:$("#rConto").value, categoria:cat, attiva:true};
+  if(modifica) Object.assign(modifica, rec);
+  else dati.ricorrenti.push({id:uid(), ...rec, ultimaGenerata:null});
+  salva(); gestisciRicorrenti();
+});
+function delRicorrente(id){
+  if(!confirm("Eliminare questa ricorrente?\n\nI movimenti già registrati restano.")) return;
+  dati.ricorrenti = dati.ricorrenti.filter(r=>r.id!==id);
+  salva(); gestisciRicorrenti();
+}
+
+/* --- budget --- */
+function apriBudget(){
+  const cats = [...new Set([...dati.categorie.uscita, ...Object.keys(dati.budget)])];
+  $("#budCampi").innerHTML = cats.map(c=>`<div class="campo" style="display:flex;align-items:center;gap:12px">
+      <label style="flex:1;margin:0">${esc(c)}</label>
+      <input type="number" step="1" style="width:130px" data-cat="${esc(c)}" value="${dati.budget[c]||""}" placeholder="nessun tetto">
+    </div>`).join("");
+  $("#budNuovaCat").value=""; $("#budNuovoImp").value="";
+  $("#dlgBud").showModal();
+}
+$("#dlgBud").addEventListener("close", ()=>{
+  if($("#dlgBud").returnValue !== "ok") return;
+  const b = {};
+  $("#budCampi").querySelectorAll("input[data-cat]").forEach(i=>{
+    const v = parseFloat(i.value);
+    if(!isNaN(v) && v > 0) b[i.dataset.cat] = v;
+  });
+  const nc = $("#budNuovaCat").value.trim(), ni = parseFloat($("#budNuovoImp").value);
+  if(nc && !isNaN(ni) && ni > 0){ b[nc] = ni; aggiungiCategoria("uscita", nc); }
+  dati.budget = b;
+  salva(); render(); toast("Budget aggiornato ✔");
+});
+
+/* ==========================================================
+   MOVIMENTI
+   ========================================================== */
+let tipoMov = "deposito";
+document.querySelectorAll("#mTipo button").forEach(b=>b.onclick=()=>{
+  tipoMov = b.dataset.v;
+  document.querySelectorAll("#mTipo button").forEach(x=>x.classList.toggle("on", x===b));
+  aggiornaHintConto();
+});
+function setSeg(sel, val){
+  document.querySelectorAll(sel+" button").forEach(x=>x.classList.toggle("on", x.dataset.v===val));
+}
+function etichettaImporto(){
+  const sm = simb(valPiat(piatCorrente()));
+  const l = $("#mImpLab"); if(l) l.textContent = `Importo (${sm}) *`;
+  const r = $("#oRisLab"); if(r) r.textContent = `Risultato ${sm} *`;
+}
+function aggiornaHintConto(){
+  const usd = valPiat(piatCorrente()) === "USD";
+  $("#mContoHint").textContent = dati.conti.length
+    ? (tipoMov === "deposito"
+        ? "Viene registrato in automatico come uscita da questo conto" + (usd ? ", convertito in euro." : ".")
+        : "Viene registrato in automatico come entrata su questo conto" + (usd ? ", convertita in euro." : "."))
+    : "Nessun conto ancora creato: vai nella sezione Conti per aggiungerne uno.";
+}
+function nuovoMovimento(){
+  modifica = null; tipoMov = "deposito"; setSeg("#mTipo","deposito");
+  $("#dlgMovT").textContent = "Nuovo movimento";
+  $("#mData").value = oggi(); $("#mImp").value=""; $("#mNote").value="";
+  opzioniConti("#mConto", dati.conti[0] ? dati.conti[0].id : "", true);
+  etichettaImporto(); aggiornaHintConto();
+  $("#dlgMov").showModal();
+}
+function modMovimento(id){
+  modifica = piatCorrente().movimenti.find(m=>m.id===id);
+  tipoMov = modifica.tipo; setSeg("#mTipo", tipoMov);
+  $("#dlgMovT").textContent = "Modifica movimento";
+  $("#mData").value = modifica.data; $("#mImp").value = modifica.importo; $("#mNote").value = modifica.note||"";
+  opzioniConti("#mConto", modifica.contoId || "", true);
+  etichettaImporto(); aggiornaHintConto();
+  $("#dlgMov").showModal();
+}
+$("#dlgMov").addEventListener("close", ()=>{
+  if($("#dlgMov").returnValue !== "ok") return;
+  const imp = parseFloat($("#mImp").value);
+  if(isNaN(imp)) return;
+  const p = piatCorrente();
+  const rec = {data:$("#mData").value||oggi(), tipo:tipoMov, importo:Math.abs(imp),
+    contoId:$("#mConto").value, note:$("#mNote").value.trim()};
+  let mov;
+  if(modifica){ Object.assign(modifica, rec); mov = modifica; }
+  else { mov = {id:uid(), ...rec}; p.movimenti.push(mov); }
+  sincronizza(mov, p);              // riflette il movimento sul conto scelto
+  salva(); render();
+});
+function delMovimento(id){
+  const p = piatCorrente();
+  const m = p.movimenti.find(x=>x.id===id);
+  if(m && m.trasf){
+    if(!confirm("Questo movimento fa parte di un trasferimento.\n\nEliminandolo sparisce anche l'altra metà.")) return;
+    eliminaTrasferimento(m.trasf);
+  }else{
+    if(!confirm("Eliminare questo movimento?\n\nSe collegato a un conto, sparisce anche da lì.")) return;
+    p.movimenti = p.movimenti.filter(x=>x.id!==id);
+    scollega(id);
+  }
+  salva(); render();
+}
+
+/* ==========================================================
+   OPERAZIONI (trading journal)
+   ========================================================== */
+let dirOp = "long";
+document.querySelectorAll("#oDir button").forEach(b=>b.onclick=()=>{
+  dirOp = b.dataset.v; setSeg("#oDir", dirOp); autoRisultato();
+});
+function autoRisultato(){
+  const inn = parseFloat($("#oIn").value), out = parseFloat($("#oOut").value), q = parseFloat($("#oQta").value);
+  if(isNaN(inn) || isNaN(out) || isNaN(q)) return;
+  const verso = dirOp === "short" ? -1 : 1;
+  $("#oRis").value = (((out - inn) * q) * verso).toFixed(2);
+}
+["#oIn","#oOut","#oQta"].forEach(s=>$(s).addEventListener("input", autoRisultato));
+
+function nuovaOperazione(){
+  modifica = null; dirOp = "long"; setSeg("#oDir","long");
+  $("#dlgOpT").textContent = "Nuova operazione";
+  $("#oData").value = oggi();
+  ["#oAsset","#oIn","#oOut","#oQta","#oRis","#oNote"].forEach(s=>$(s).value="");
+  etichettaImporto();
+  $("#dlgOp").showModal();
+}
+function modOperazione(id){
+  modifica = piatCorrente().operazioni.find(o=>o.id===id);
+  dirOp = modifica.direzione || "-"; setSeg("#oDir", dirOp);
+  $("#dlgOpT").textContent = "Modifica operazione";
+  etichettaImporto();
+  $("#oData").value = modifica.data; $("#oAsset").value = modifica.asset||"";
+  $("#oIn").value = modifica.prezzoIngresso ?? ""; $("#oOut").value = modifica.prezzoUscita ?? "";
+  $("#oQta").value = modifica.quantita ?? ""; $("#oRis").value = modifica.risultato;
+  $("#oNote").value = modifica.note||"";
+  $("#dlgOp").showModal();
+}
+$("#dlgOp").addEventListener("close", ()=>{
+  if($("#dlgOp").returnValue !== "ok") return;
+  const ris = parseFloat($("#oRis").value);
+  if(isNaN(ris)) return;
+  const num = v => v===""||v==null ? null : parseFloat(v);
+  const rec = {
+    data:$("#oData").value||oggi(), asset:$("#oAsset").value.trim(), direzione:dirOp,
+    prezzoIngresso:num($("#oIn").value), prezzoUscita:num($("#oOut").value),
+    quantita:num($("#oQta").value), risultato:ris, note:$("#oNote").value.trim()
+  };
+  if(modifica) Object.assign(modifica, rec);
+  else piatCorrente().operazioni.push({id:uid(), ...rec});
+  salva(); render();
+});
+function delOperazione(id){
+  if(!confirm("Eliminare questa operazione?")) return;
+  const p = piatCorrente();
+  p.operazioni = p.operazioni.filter(o=>o.id!==id);
+  salva(); render();
+}
+
+/* ==========================================================
+   ESPORTA / IMPORTA / TEMA
+   ========================================================== */
+$("#btnMenu").onclick = e =>{ e.stopPropagation(); $("#menu").classList.toggle("on"); };
+document.addEventListener("click", e =>{
+  if(!e.target.closest(".menu-box")) $("#menu").classList.remove("on");
+});
+const chiudiMenu = () => $("#menu").classList.remove("on");
+
+/* --- backup: stesso sistema di TestaLibera ---
+   "Manda il backup su Drive" apre il menu Condividi del telefono.
+   Android condivide i file di testo ma non i .json: per questo il file condiviso e' un .txt
+   (dentro c'e' lo stesso identico contenuto, e "Ripristina" lo accetta). */
+const CHIAVE_ULTIMO = "investimenti-ultimo-backup";
+const testoBackup = () => JSON.stringify(dati, null, 2);
+const fileBackup = () => new File([testoBackup()], "investimenti-" + oggi() + ".txt", {type:"text/plain"});
+function puoCondividere(){
+  try{ return !!(navigator.share && navigator.canShare && navigator.canShare({files:[fileBackup()]})); }
+  catch(e){ return false; }
+}
+function segnaBackup(){
+  try{ localStorage.setItem(CHIAVE_ULTIMO, new Date().toISOString()); }catch(e){}
+  mostraUltimoBackup();
+}
+function mostraUltimoBackup(){
+  let u = null; try{ u = localStorage.getItem(CHIAVE_ULTIMO); }catch(e){}
+  $("#ultimoBackup").textContent = u
+    ? "Ultimo backup: " + new Date(u).toLocaleDateString("it-IT",{day:"numeric",month:"short",year:"numeric"})
+    : "Nessun backup fatto da qui";
+}
+$("#btnCondividi").onclick = async ()=>{
+  chiudiMenu();
+  try{
+    await navigator.share({files:[fileBackup()]});
+    segnaBackup(); toast("Backup mandato ✔");
+  }catch(e){
+    if(e && e.name === "AbortError") return;      // menu chiuso senza scegliere
+    toast("Non riesco a condividere: salvo il file nei Download");
+    $("#btnEsporta").onclick();
+  }
+};
+$("#btnEsporta").onclick = ()=>{
+  chiudiMenu();
+  const blob = new Blob([testoBackup()],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "investimenti-" + oggi() + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  segnaBackup(); toast("Backup salvato nei Download ✔");
+};
+$("#btnImporta").onclick = ()=>{ chiudiMenu(); $("#fileInput").click(); };
+$("#fileInput").onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const j = JSON.parse(await f.text());
+    if(!j || !Array.isArray(j.piattaforme)) throw new Error("formato non valido");
+    if(!confirm("Sostituire tutti i dati attuali con quelli del file?")) return;
+    dati = normalizza(j); vistaCorrente = {sezione:vistaCorrente.sezione, tipo:"home"};
+    salva(); render(); toast("Dati importati ✔");
+  }catch(err){ alert("File non valido: " + err.message); }
+  e.target.value = "";
+};
+$("#btnFile").onclick = ()=>{ chiudiMenu(); collegaFile(); };
+$("#btnCambio").onclick = ()=>{ chiudiMenu(); apriCambio(); };
+$("#btnRicarica").onclick = async ()=>{
+  chiudiMenu();
+  if(!handle){ toast("Nessun file collegato: usa Collega file dati"); collegaFile(); return; }
+  try{
+    const perm = await handle.requestPermission({mode:"readwrite"});
+    if(perm !== "granted"){ toast("Permesso negato dal browser"); return; }
+    const testo = await (await handle.getFile()).text();
+    const j = JSON.parse(testo);
+    if(!j || !Array.isArray(j.piattaforme)) throw new Error("contenuto non valido");
+    dati = normalizza(j);
+    scritturaBloccata = false;
+    cronologia = []; futuro = []; statoPrec = JSON.stringify(dati); aggiornaFrecce();
+    meseVista = periodoDi(oggi());
+    stato("ok","Ricaricato da " + handle.name);
+    render();
+    toast("Dati ricaricati dal file ✔");
+  }catch(e){
+    scritturaBloccata = true;
+    const a = String.fromCharCode(10) + String.fromCharCode(10);
+    alert("Non riesco a leggere il file." + a + e.message + a +
+      "Usa il menu ☰ · Collega file dati e riseleziona dati-investimenti.json.");
+  }
+};
+$("#btnMese").onclick = ()=>{ chiudiMenu(); apriInizioMese(); };
+$("#btnRegole").onclick = ()=>{ chiudiMenu(); apriRegole(); };
+$("#btnCategorie").onclick = ()=>{ chiudiMenu(); apriCategorie(); };
+
+const usiCategoria = c => dati.movimentiConto.filter(m=>(m.categoria||"")===c).length;
+
+let catColore = null;
+function apriColore(nome){
+  catColore = nome;
+  const c = coloreCat(nome);
+  $("#clT").textContent = "Colore per: " + nome;
+  $("#clTinta").value = c.tinta;
+  $("#clOpac").value = Math.round(c.opacita * 100);
+  $("#clGriglia").innerHTML = TAVOLOZZA.map(t=>`
+    <button type="button" data-t="${t}" title="${t}" style="height:34px;border-radius:8px;cursor:pointer;
+      background:${t};border:2px solid ${t===c.tinta?"var(--txt)":"transparent"}"></button>`).join("");
+  $("#clGriglia").querySelectorAll("button").forEach(b=> b.onclick = ()=>{
+    $("#clTinta").value = b.dataset.t;
+    $("#clGriglia").querySelectorAll("button").forEach(x=>
+      x.style.border = "2px solid " + (x===b ? "var(--txt)" : "transparent"));
+    anteprimaColore();
+  });
+  anteprimaColore();
+  $("#dlgColore").showModal();
+}
+function anteprimaColore(){
+  const tinta = $("#clTinta").value, op = +$("#clOpac").value / 100;
+  $("#clPerc").textContent = Math.round(op*100) + "%";
+  const [r,g,b] = rgbDi(tinta);
+  const testo = op >= 0.5 ? (chiaro(tinta) > 0.62 ? "#10171f" : "#ffffff") : tinta;
+  const pv = $("#clPreview");
+  pv.textContent = catColore || "Categoria";
+  pv.style.cssText = `font-size:13px;background:rgba(${r},${g},${b},${op});color:${testo}`;
+}
+$("#clTinta").addEventListener("input", anteprimaColore);
+$("#clOpac").addEventListener("input", anteprimaColore);
+$("#dlgColore").addEventListener("close", ()=>{
+  const esito = $("#dlgColore").returnValue;
+  if(esito === "annulla" || !catColore) { catColore = null; return; }
+  if(esito === "auto") delete dati.coloriCat[catColore];
+  else if(esito === "ok") dati.coloriCat[catColore] = {tinta:$("#clTinta").value, opacita:+$("#clOpac").value/100};
+  else { catColore = null; return; }
+  catColore = null;
+  salva();
+  if($("#dlgCat").open) apriCategorie(); else render();
+});
+
+function apriCategorie(){
+  const blocco = (tipo, titolo) => `
+    <div style="margin-bottom:18px">
+      <div style="font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--txt2);margin-bottom:8px">${titolo}</div>
+      ${dati.categorie[tipo].map((c,i)=>{
+        const n = usiCategoria(c);
+        return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <button type="button" data-c="${esc(c)}" onclick="apriColore(this.dataset.c)"
+            title="Scegli il colore" style="width:34px;height:34px;border-radius:8px;cursor:pointer;
+            border:1px solid var(--line);${stileCat(c)}">●</button>
+          <input data-ct="${tipo}" data-i="${i}" data-orig="${esc(c)}" value="${esc(c)}" style="flex:1">
+          <span style="color:var(--txt2);font-size:12.5px;width:110px;text-align:right">
+            ${n ? `${n} movimenti` : "mai usata"}</span>
+          <button type="button" class="icon del" title="Elimina" data-c="${esc(c)}"
+            onclick="eliminaCategoria('${tipo}', this.dataset.c)">🗑</button>
+        </div>`;}).join("") || `<div class="hint">Nessuna categoria.</div>`}
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <input id="ctNuova_${tipo}" placeholder="Aggiungi una categoria di ${tipo}" style="flex:1">
+      </div>
+    </div>`;
+  $("#ctCampi").innerHTML = blocco("uscita","Uscite") + blocco("entrata","Entrate");
+  $("#dlgCat").showModal();
+}
+
+/* rinominare significa aggiornare tutto quello che la nomina */
+function rinominaCategoria(tipo, da, a){
+  if(!a || da === a) return;
+  dati.movimentiConto.forEach(m=>{ if((m.categoria||"") === da) m.categoria = a; });
+  dati.ricorrenti.forEach(r=>{ if((r.categoria||"") === da) r.categoria = a; });
+  dati.regoleCat.forEach(r=>{ if(r.categoria === da) r.categoria = a; });
+  if(dati.budget[da] != null){ dati.budget[a] = dati.budget[da]; delete dati.budget[da]; }
+  const l = dati.categorie[tipo];
+  const i = l.indexOf(da);
+  if(i >= 0) l[i] = a;
+  dati.categorie[tipo] = [...new Set(l)];              // se il nome esisteva gia', le due si uniscono
+}
+function eliminaCategoria(tipo, c){
+  const n = usiCategoria(c);
+  const msg = n
+    ? `Eliminare la categoria "${c}"?
+
+${n} movimenti la usano: resteranno senza categoria.`
+    : `Eliminare la categoria "${c}"?`;
+  if(!confirm(msg)) return;
+  dati.categorie[tipo] = dati.categorie[tipo].filter(x=>x !== c);
+  dati.movimentiConto.forEach(m=>{ if((m.categoria||"") === c) m.categoria = ""; });
+  dati.ricorrenti.forEach(r=>{ if((r.categoria||"") === c) r.categoria = ""; });
+  dati.regoleCat = dati.regoleCat.filter(r=>r.categoria !== c);
+  delete dati.budget[c];
+  if(vistaCorrente.cat === c) vistaCorrente.cat = null;
+  salva(); apriCategorie();
+}
+$("#dlgCat").addEventListener("close", ()=>{
+  if($("#dlgCat").returnValue !== "ok") return;
+  $("#ctCampi").querySelectorAll("input[data-ct]").forEach(el=>{
+    rinominaCategoria(el.dataset.ct, el.dataset.orig, el.value.trim());
+  });
+  ["uscita","entrata"].forEach(t=>{
+    const v = ($(`#ctNuova_${t}`).value || "").trim();
+    if(v) aggiungiCategoria(t, v);
+  });
+  salva(); render(); toast("Categorie aggiornate ✔");
+});
+function apriRegole(){
+  const cats = [...new Set([...dati.categorie.uscita, ...dati.categorie.entrata])];
+  $("#mpCats2").innerHTML = cats.map(c=>`<option>${esc(c)}</option>`).join("");
+  $("#rgCampi").innerHTML = dati.regoleCat.length
+    ? dati.regoleCat.map((r,i)=>`
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">
+          <span style="color:var(--txt2);font-size:13px;width:52px">se trovo</span>
+          <input data-rg="${i}" data-k="chiave" value="${esc(r.chiave)}" style="flex:1">
+          <span style="color:var(--txt2);font-size:13px">metti</span>
+          <input data-rg="${i}" data-k="categoria" list="mpCats2" value="${esc(r.categoria)}" style="width:170px">
+          <button type="button" class="icon del" title="Elimina" onclick="togliRegola(${i})">🗑</button>
+        </div>`).join("")
+    : `<div class="vuoto" style="padding:20px">Ancora nessuna regola imparata.</div>`;
+  $("#rgNuovaChiave").value = ""; $("#rgNuovaCat").value = "";
+  $("#dlgRegole").showModal();
+}
+function togliRegola(i){
+  dati.regoleCat.splice(i,1);
+  salva(); apriRegole();
+}
+$("#dlgRegole").addEventListener("close", ()=>{
+  if($("#dlgRegole").returnValue !== "ok") return;
+  $("#rgCampi").querySelectorAll("input[data-rg]").forEach(el=>{
+    dati.regoleCat[+el.dataset.rg][el.dataset.k] = el.value.trim();
+  });
+  const k = $("#rgNuovaChiave").value.trim(), c = $("#rgNuovaCat").value.trim();
+  if(k && c){ dati.regoleCat.push({chiave:k, categoria:c}); aggiungiCategoria("uscita", c); }
+  dati.regoleCat = dati.regoleCat.filter(r=>r.chiave && r.categoria);
+  salva(); render(); toast("Regole aggiornate ✔");
+});
+function anteprimaMese(g){
+  const G = Math.min(28, Math.max(1, +g || 1));
+  if(G === 1) return "Il mese va dal primo all'ultimo giorno, come sul calendario.";
+  const vecchio = dati.giornoInizioMese;
+  dati.giornoInizioMese = G;
+  const testo = `Oggi (${dataIt(oggi())}) rientra nel periodo <b>${nomePeriodo(periodoDi(oggi()))}</b>.`;
+  dati.giornoInizioMese = vecchio;
+  return testo;
+}
+function apriInizioMese(){
+  $("#gmVal").value = inizioMese();
+  $("#gmInfo").innerHTML = anteprimaMese(inizioMese());
+  $("#dlgMese").showModal();
+}
+$("#gmVal").addEventListener("input", ()=> $("#gmInfo").innerHTML = anteprimaMese($("#gmVal").value));
+$("#dlgMese").addEventListener("close", ()=>{
+  if($("#dlgMese").returnValue !== "ok") return;
+  const g = Math.min(28, Math.max(1, parseInt($("#gmVal").value) || 1));
+  dati.giornoInizioMese = g;
+  meseVista = periodoDi(oggi());
+  salva(); render();
+  toast(g === 1 ? "Mese del calendario ✔" : `Il mese parte dal giorno ${g} ✔`);
+});
+function apriCambio(){
+  $("#kVal").value = +dati.cambioUsd || 1.08;
+  $("#kInfo").innerHTML = dati.cambioUsdData
+    ? `Ultimo aggiornamento: <b>${dataIt(dati.cambioUsdData)}</b>. A questo cambio, 100 $ sono ${eur(inEur(100,"USD"))}.`
+    : `Mai aggiornato: il valore di partenza è 1,08.`;
+  $("#dlgCambio").showModal();
+}
+$("#dlgCambio").addEventListener("close", ()=>{
+  if($("#dlgCambio").returnValue !== "ok") return;
+  const k = parseFloat($("#kVal").value);
+  if(!(k > 0)) return;
+  dati.cambioUsd = k;
+  dati.cambioUsdData = oggi();
+  salva(); render(); toast("Cambio aggiornato ✔");
+});
+$("#btnTema").onclick = ()=>{
+  const nuovo = document.documentElement.dataset.tema === "chiaro" ? "scuro" : "chiaro";
+  document.documentElement.dataset.tema = nuovo;
+  $("#btnTema").textContent = nuovo === "chiaro" ? "☀️" : "🌙";
+  try{ localStorage.setItem("investimenti-tema", nuovo); }catch(e){}
+};
+
+/* ==========================================================
+   AVVIO
+   ========================================================== */
+(async function avvio(){
+  try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+  const tema = (()=>{ try{ return localStorage.getItem("investimenti-tema"); }catch(e){ return null; } })();
+  if(tema){ document.documentElement.dataset.tema = tema; $("#btnTema").textContent = tema==="chiaro"?"☀️":"🌙"; }
+
+  // 1. backup locale come rete di sicurezza
+  try{
+    const b = localStorage.getItem(CHIAVE_BACKUP);
+    if(b){ const j = JSON.parse(b); if(j && Array.isArray(j.piattaforme)) dati = normalizza(j); }
+  }catch(e){}
+
+  // 2. file collegato (ha sempre la precedenza)
+  const esito = await riprendiFile();
+  if(esito === true){
+    stato("ok","Collegato a " + handle.name);
+  } else if(esito === "permesso"){
+    stato("warn","Riconnessione al primo clic");
+    attendiGesto();                 // nessun banner: si riconnette da solo appena tocchi la pagina
+  } else if(TELEFONO){
+    stato(dati.piattaforme.length ? "ok" : "", dati.piattaforme.length ? "Salvato sul telefono" : "Nessun dato");
+  } else {
+    stato(dati.piattaforme.length ? "warn" : "", dati.piattaforme.length ? "Salvato nel browser" : "Non collegato");
+  }
+  if(TELEFONO){ $("#btnFile").hidden = true; $("#btnRicarica").hidden = true; }
+  $("#btnCondividi").hidden = !puoCondividere();
+  mostraUltimoBackup();
+  if("serviceWorker" in navigator && location.protocol.startsWith("http"))
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(!meseVista) meseVista = periodoDi(oggi());
+  statoPrec = JSON.stringify(dati);
+  aggiornaFrecce();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Mai nessun dato personale in questo repository
+*.json
+!manifest.json
+*.txt
