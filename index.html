@@ -1800,17 +1800,22 @@ function boxAndamento(lista, titolo, val){
 /* ==========================================================
    CONTI — vista
    ========================================================== */
+/* il giorno scelto, oppure l'ultimo del mese se quel mese e' piu' corto (31 → 30 aprile, 28 o 29 febbraio) */
+function giornoNelMese(giorno, mese){
+  const [a, m] = mese.split("-").map(Number);
+  return Math.min(+giorno||1, new Date(a, m, 0).getDate());
+}
 function ricorrentiInAttesa(){
   const oggiN = new Date().getDate();
   const mese = oggi().slice(0,7);      // una volta per mese del calendario, qualunque sia l'inizio del mese
   return dati.ricorrenti.filter(r => r.attiva !== false
     && r.ultimaGenerata !== mese
-    && oggiN >= (+r.giorno||1));
+    && oggiN >= giornoNelMese(r.giorno, mese));
 }
 function registraRicorrente(id){
   const r = dati.ricorrenti.find(x=>x.id===id); if(!r) return;
   const mese = oggi().slice(0,7);
-  const g = String(Math.min(+r.giorno||1, 28)).padStart(2,"0");
+  const g = String(giornoNelMese(r.giorno, mese)).padStart(2,"0");
   dati.movimentiConto.push({id:uid(), data:`${mese}-${g}`, contoId:r.contoId, tipo:r.tipo,
     importo:+r.importo||0, categoria:r.categoria||"", note:r.nome + " (ricorrente)"});
   r.ultimaGenerata = mese;
@@ -1819,7 +1824,7 @@ function registraRicorrente(id){
 function registraTutte(){
   ricorrentiInAttesa().forEach(r=>{
     const mese = oggi().slice(0,7);
-    const g = String(Math.min(+r.giorno||1, 28)).padStart(2,"0");
+    const g = String(giornoNelMese(r.giorno, mese)).padStart(2,"0");
     dati.movimentiConto.push({id:uid(), data:`${mese}-${g}`, contoId:r.contoId, tipo:r.tipo,
       importo:+r.importo||0, categoria:r.categoria||"", note:r.nome + " (ricorrente)"});
     r.ultimaGenerata = mese;
