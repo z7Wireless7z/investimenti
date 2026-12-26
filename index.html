@@ -208,6 +208,18 @@
   .seg{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
   .seg button{flex:1;background:var(--bg);border:none;color:var(--txt2);padding:9px;cursor:pointer}
   .seg button.on{background:var(--acc2);color:#fff;font-weight:600}
+  /* tipo di movimento: ogni voce ha il suo colore, quella scelta ha la bolla al 50% */
+  #tTipo{gap:6px;border:none;overflow:visible}
+  #tTipo button{--c:var(--pos);border-radius:12px;padding:10px 4px;min-height:48px;font-weight:600;
+    color:var(--c);background:transparent;border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+  #tTipo [data-v="uscita"]{--c:var(--neg)}
+  #tTipo [data-v="trasferimento"]{--c:#f97316}
+  #tTipo button.on{background:color-mix(in srgb,var(--c) 50%,transparent);border-color:var(--c);
+    color:color-mix(in srgb,var(--c) 30%,var(--txt))}
+  /* il tasto + dei conti */
+  .piu{width:60px;height:60px;border:none;border-radius:50%;background:var(--acc2);color:#fff;cursor:pointer;
+    font-size:38px;line-height:1;font-weight:400;padding:0 0 5px;box-shadow:var(--sh);flex:none;margin-left:auto}
+  .piu:active{transform:scale(.95)}
   .versione{text-align:center;color:var(--txt2);font-size:12.5px;margin-top:26px}
   .campo input.cursore{-webkit-appearance:none;appearance:none;height:26px;padding:0;border-radius:13px;cursor:pointer;touch-action:none}
   .cursore::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
@@ -815,7 +827,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
-const VERSIONE_APP = 8;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
+const VERSIONE_APP = 9;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -2074,8 +2086,7 @@ function renderConti(){
       <div class="spacer"></div>
       ${tab==="movimenti" ? `<button class="btn sm" onclick="apriImporta()">📥 Importa</button>
       <button class="btn sm" onclick="nuovoTr('trasferimento',null,'c:${c.id}')">⇄ Trasferimento</button>
-      <button class="btn primary sm" onclick="nuovoTr('entrata')">+ Entrata</button>
-      <button class="btn primary sm" onclick="nuovoTr('uscita')">+ Uscita</button>` : ""}
+      <button class="piu" onclick="nuovoTr('uscita')" title="Nuovo movimento" aria-label="Nuovo movimento">+</button>` : ""}
     </div>${tab==="categorie" ? boxCategorie : secMovimenti}`}`;
     attivaGrafico();
     return;
@@ -2117,8 +2128,7 @@ function renderConti(){
       <button class="btn sm" onclick="gestisciRicorrenti()">Ricorrenti (${dati.ricorrenti.length})</button>
       <button class="btn sm" onclick="apriImporta()">📥 Importa</button>
       <button class="btn sm" onclick="nuovoTr('trasferimento')">⇄ Trasferimento</button>
-      <button class="btn primary sm" onclick="nuovoTr('entrata')">+ Entrata</button>
-      <button class="btn primary sm" onclick="nuovoTr('uscita')">+ Uscita</button>
+      <button class="piu" onclick="nuovoTr('uscita')" title="Nuovo movimento" aria-label="Nuovo movimento">+</button>
     </div>
 
     ${budget.length ? `<div class="box"><div class="box-h"><h3>Budget di ${nomePeriodo(meseVista)}</h3>
