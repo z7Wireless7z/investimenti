@@ -812,7 +812,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
-const VERSIONE_APP = 6;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
+const VERSIONE_APP = 7;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -1519,6 +1519,19 @@ function saldoConto(c){
 }
 function liquidita(){ return dati.conti.reduce((s,c)=> s + saldoConto(c), 0); }
 
+/* saldo del conto alla fine di ogni giornata con movimenti, per il grafico */
+function serieConto(c){
+  let s = +c.saldoIniziale||0;
+  const punti = [];
+  dati.movimentiConto.filter(m=>m.contoId===c.id).sort((a,b)=>(a.data||"").localeCompare(b.data||"")).forEach(m=>{
+    s += (m.tipo==="entrata" ? 1 : -1) * (+m.importo||0);
+    if(!m.data) return;
+    const u = punti[punti.length-1];
+    if(u && u.data === m.data) u.cap = u.net = s; else punti.push({data:m.data, cap:s, net:s});
+  });
+  return punti;
+}
+
 /* i conti si dividono in due famiglie: quelli che usi e quelli che metti da parte */
 function naturaConto(c){
   if(c.natura === "risparmio" || c.natura === "disponibile") return c.natura;
@@ -1680,7 +1693,7 @@ function nicePasso(g){
   const n = g/e;
   return (n<=1?1:n<=2?2:n<=5?5:10)*e;
 }
-function grafico(punti){
+function grafico(punti, soloSaldo){       // soloSaldo: una linea sola, per i conti
   if(punti.length < 2)
     return `<div class="vuoto" style="padding:26px">Servono almeno due giornate con movimenti per disegnare la curva.</div>`;
 
@@ -1698,7 +1711,7 @@ function grafico(punti){
   const Y = v => T + (1-(v-vmin)/(vmax-vmin))*(H-T-B);
 
   const px = punti.map((p,i)=>({...p, x:X(t[i]), y:Y(p.cap), yn:Y(p.net)}));
-  GRAFICO = {px, W, H, T, B, L, R};
+  GRAFICO = {px, W, H, T, B, L, R, soloSaldo};
 
   let tickY = "";
   for(let v=vmin; v<=vmax+1e-6; v+=passo){
@@ -1729,7 +1742,7 @@ function grafico(punti){
         <stop offset="100%" stop-color="var(--s1)" stop-opacity="0"/></linearGradient></defs>
       ${tickY}${tickX}
       <path d="${area}" fill="url(#sfuma)"/>
-      <path d="${lineaN}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>
+      ${soloSaldo ? "" : `<path d="${lineaN}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>`}
       <path d="${linea}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
       ${marker}
       <line class="crosshair" id="ch" y1="${T}" y2="${H-B}"/>
@@ -1744,7 +1757,7 @@ function grafico(punti){
 function attivaGrafico(){
   const g = $("#graf"); if(!g || !GRAFICO) return;
   const svg = g.querySelector("svg"), tip = $("#tip");
-  const {px, W, T, B, H} = GRAFICO;
+  const {px, W, T, B, H, soloSaldo} = GRAFICO;
 
   const muovi = e =>{
     const r = svg.getBoundingClientRect();
@@ -1755,9 +1768,11 @@ function attivaGrafico(){
     $("#ch").setAttribute("x1", vicino.x); $("#ch").setAttribute("x2", vicino.x);
     $("#ch").style.opacity = ".7";
     $("#ch1").setAttribute("cx", vicino.x); $("#ch1").setAttribute("cy", vicino.y); $("#ch1").style.opacity = 1;
-    $("#ch2").setAttribute("cx", vicino.x); $("#ch2").setAttribute("cy", vicino.yn); $("#ch2").style.opacity = 1;
+    $("#ch2").setAttribute("cx", vicino.x); $("#ch2").setAttribute("cy", vicino.yn); $("#ch2").style.opacity = soloSaldo ? 0 : 1;
     const guad = vicino.cap - vicino.net;
-    tip.innerHTML = `<b>${dataIt(vicino.data)}</b>
+    tip.innerHTML = soloSaldo ? `<b>${dataIt(vicino.data)}</b>
+      <div><span><i style="background:var(--s1)"></i>Saldo</span><b style="color:var(--txt)">${fmt(vicino.cap)}</b></div>`
+      : `<b>${dataIt(vicino.data)}</b>
       <div><span><i style="background:var(--s1)"></i>Capitale</span><b style="color:var(--txt)">${fmt(vicino.cap)}</b></div>
       <div><span><i style="background:var(--s2)"></i>Versato netto</span><b style="color:var(--txt)">${fmt(vicino.net)}</b></div>
       <div><span style="padding-left:15px">Guadagno</span><b class="${segno(guad)}">${guad>0?"+":""}${fmt(guad)}</b></div>`;
@@ -1881,24 +1896,12 @@ function renderConti(){
   /* --- card conti, divise fra disponibili e risparmi --- */
   const cardConto = c=>{
     const s = saldoConto(c);
-    return `<button class="quadro" style="${filtro===c.id?"border-color:var(--acc)":""}" onclick="filtraConto('${c.id}')">
+    return `<button class="quadro" onclick="apriConto('${c.id}')">
       <span class="nome" style="${stileTitolo(c)}">${esc(c.nome)}</span>
       <b class="cap ${s<0?"neg":""}">${eur(s)}</b>
       <span class="cat">${esc(c.tipo||"—")}</span>
     </button>`;
   };
-  /* il conto toccato: i suoi numeri del mese e i tasti per modificarlo */
-  const scelto = filtro && dati.conti.find(c=>c.id===filtro);
-  const boxScelto = scelto ? `<div class="box" style="padding-bottom:16px">
-      <div class="box-h"><h3 style="${stileTitolo(scelto)}">${esc(scelto.nome)}</h3>
-        <span class="sub">${nomePeriodo(meseVista)}</span></div>
-      <div style="display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 12px;font-size:13.5px;color:var(--txt2)">
-        <span>Entrate <b class="pos">+${eur(ent)}</b></span><span>Uscite <b class="neg">−${eur(usc)}</b></span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn sm" onclick="apriColoreTitolo('conti','${scelto.id}')">🎨 Colore</button>
-        <button class="btn sm" onclick="modConto('${scelto.id}')">Modifica</button>
-        <button class="btn sm danger" onclick="delConto('${scelto.id}')">Elimina</button>
-        <button class="btn sm" onclick="filtraConto(null)">✕ Mostra tutti</button></div></div>` : "";
   const gruppoConti = (nat, titolo, totale) => {
     const lista = contiDi(nat);
     if(!lista.length) return "";
@@ -1982,6 +1985,99 @@ function renderConti(){
       <td class="num" style="color:var(--txt2)">${r.e>0?(d/r.e*100).toFixed(0)+"%":"—"}</td></tr>`;
   }).join("");
 
+  /* --- pezzi usati sia nella pagina di tutti i conti sia in quella di un conto solo --- */
+  const navMese = `
+      <div class="navmese">
+        <button class="btn sm" onclick="vaiMese('${mesePrec(meseVista,-1)}')">←</button>
+        <b>${nomePeriodo(meseVista)}</b>
+        <button class="btn sm" onclick="vaiMese('${mesePrec(meseVista,1)}')">→</button>
+        <button class="btn sm ghost" onclick="apriInizioMese()"
+          title="Da che giorno comincia il mese contabile">📅 mese dal ${inizioMese()}</button>
+      </div>`;
+  const boxCategorie = `
+    <div class="box">
+      <div class="box-h"><h3>Dove sono andati i soldi</h3>
+        <span class="sub">${nomePeriodo(meseVista)}${filtro?" · "+esc(nomeConto(filtro)):""}</span>
+        <div class="spacer"></div>
+        <button class="btn sm ghost" onclick="apriCategorie()" title="Rinomina o elimina le categorie">🗂 Gestisci</button></div>
+      <div class="grid2" style="margin-top:10px;gap:22px">
+        <div><div class="lab" style="font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">Uscite</div>
+          <table>${listaCat(catU, usc, "neg")}</table></div>
+        <div><div class="lab" style="font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">Entrate</div>
+          <table>${listaCat(catE, ent, "pos")}</table></div>
+      </div>
+    </div>`;
+  const secMovimenti = `
+    <div class="sec-head" style="margin-top:22px">
+      <h2>${catF ? `${esc(catF)} · ${nomePeriodo(meseVista)}` : `Movimenti di ${nomePeriodo(meseVista)}`}</h2>
+      ${catF ? `<span class="pill cat" style="font-size:12.5px">${selezionati.length} movimenti ·
+          <b class="${totCat<0?"neg":"pos"}">${totCat<0?"−":"+"}${eur(Math.abs(totCat))}</b></span>
+        <button class="btn sm" onclick="togliFiltroCat()">✕ Tutte le categorie</button>` : ""}
+      <button class="btn sm" onclick="riapplicaCategorie()"
+        title="Riapplica le categorie automatiche ai movimenti di questo periodo">🏷 Aggiorna categorie</button>
+      <div class="spacer"></div>
+      ${dati.movimentiConto.some(m=>m.interno) ? `<span style="color:var(--txt2);font-size:12.5px">
+        i trasferimenti fra i tuoi conti non contano come entrate o uscite</span>` : ""}</div>
+    ${righe ? `<div class="tbox"><table>
+      <thead><tr><th>Data</th><th>Tipo</th><th class="num">Importo</th><th>Categoria</th><th>Conto</th><th>Descrizione</th><th></th></tr></thead>
+      <tbody>${righe}</tbody></table></div>`
+      : `<div class="vuoto">${catF ? `Nessun movimento in <b>${esc(catF)}</b> in questo periodo.`
+          : "Nessun movimento in questo periodo."}</div>`}`;
+  const boxMesi = `
+    <div class="box" style="padding-bottom:0">
+      <div class="box-h"><h3>Riepilogo mese per mese</h3><span class="sub">clic su un mese per aprirlo</span></div>
+      ${righeMesi ? `<div class="tbox" style="border:none;box-shadow:none;margin:8px -18px 0"><table>
+        <thead><tr><th>Mese</th><th class="num">Entrate</th><th class="num">Uscite</th>
+          <th class="num">Risparmio</th><th class="num">% risparmiato</th></tr></thead>
+        <tbody>${righeMesi}</tbody></table></div>`
+        : `<div class="vuoto" style="padding:26px;margin-bottom:16px">Ancora nessun movimento registrato.</div>`}
+    </div>`;
+
+  /* --- pagina di un conto solo: stessa forma di quella di una piattaforma --- */
+  const c = filtro && dati.conti.find(x=>x.id===filtro);
+  if(c){
+    const saldo = saldoConto(c), diff = ent - usc, tab = vistaCorrente.tab || "movimenti";
+    const scheda = (k, nome) => `<button class="tab ${tab===k?"on":""}" onclick="cambiaTab('${k}')">${nome}</button>`;
+    $("#vista").innerHTML = `
+    <button class="back" onclick="vaiSezione('conti')">← Tutti i conti</button>
+    <div class="sec-head">
+      <div><h2 style="font-size:22px;${stileTitolo(c)}">${esc(c.nome)}</h2>
+        <div style="color:var(--txt2);font-size:13px">${esc(c.tipo||"—")} · ${
+          naturaConto(c)==="risparmio" ? "Risparmio" : "Disponibile"}${c.note?" · "+esc(c.note):""}</div></div>
+      <div class="spacer"></div>
+      <button class="btn sm" onclick="apriColoreTitolo('conti','${c.id}')">🎨 Colore</button>
+      <button class="btn sm" onclick="modConto('${c.id}')">Modifica</button>
+      <button class="btn sm danger" onclick="delConto('${c.id}')">Elimina</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="lab">Saldo attuale</div><div class="val ${saldo<0?"neg":""}">${eur(saldo)}</div>
+        <div class="sub">partenza + entrate − uscite</div></div>
+      <div class="kpi"><div class="lab">Entrate</div><div class="val pos">+${eur(ent)}</div>
+        <div class="sub">${nomePeriodo(meseVista)}</div></div>
+      <div class="kpi"><div class="lab">Uscite</div><div class="val neg">−${eur(usc)}</div>
+        <div class="sub">${nomePeriodo(meseVista)}</div></div>
+      <div class="kpi"><div class="lab">Differenza</div><div class="val ${segno(diff)}">${diff>0?"+":""}${eur(diff)}</div>
+        <div class="sub">entrate − uscite del periodo</div></div>
+    </div>
+    <div class="tabs">
+      ${scheda("movimenti", `Movimenti (${movDi(filtro, meseVista).length})`)}
+      ${scheda("categorie", "Categorie")}
+      ${scheda("andamento", "Andamento")}
+    </div>
+    ${tab==="andamento" ? `<div class="box">
+      <div class="box-h"><h3>Andamento di ${esc(c.nome)}</h3><span class="sub">il saldo nel tempo</span></div>
+      ${grafico(serieConto(c), true)}</div>${boxMesi}` : `<div class="sec-head">
+      ${navMese}
+      <div class="spacer"></div>
+      ${tab==="movimenti" ? `<button class="btn sm" onclick="apriImporta()">📥 Importa</button>
+      <button class="btn sm" onclick="nuovoTr('trasferimento',null,'c:${c.id}')">⇄ Trasferimento</button>
+      <button class="btn primary sm" onclick="nuovoTr('entrata')">+ Entrata</button>
+      <button class="btn primary sm" onclick="nuovoTr('uscita')">+ Uscita</button>` : ""}
+    </div>${tab==="categorie" ? boxCategorie : secMovimenti}`}`;
+    attivaGrafico();
+    return;
+  }
+
   $("#vista").innerHTML = `
     ${attesa.length ? `<div class="avviso"><b>⏰ ${attesa.length} movimenti ricorrenti da confermare</b>
       ${attesa.map(r=>`<div class="riga-r">
@@ -1996,7 +2092,7 @@ function renderConti(){
       <div class="spacer"></div>
       <button class="btn primary sm" onclick="nuovoConto()">+ Aggiungi conto</button>
     </div>
-    ${dati.conti.length ? cardsConti + boxScelto
+    ${dati.conti.length ? cardsConti
       : `<div class="vuoto">Nessun conto. Aggiungi il primo (conto corrente, carta, contanti...) per iniziare a registrare entrate e spese.</div>`}
 
     <div style="height:6px"></div>
@@ -2012,13 +2108,7 @@ function renderConti(){
       <div class="kpi"><div class="lab">Uscite del periodo</div><div class="val neg">−${eur(usc)}</div></div>
     </div>
     <div class="sec-head">
-      <div class="navmese">
-        <button class="btn sm" onclick="vaiMese('${mesePrec(meseVista,-1)}')">←</button>
-        <b>${nomePeriodo(meseVista)}</b>
-        <button class="btn sm" onclick="vaiMese('${mesePrec(meseVista,1)}')">→</button>
-        <button class="btn sm ghost" onclick="apriInizioMese()"
-          title="Da che giorno comincia il mese contabile">📅 mese dal ${inizioMese()}</button>
-      </div>
+    ${navMese}
       <div class="spacer"></div>
       <button class="btn sm" onclick="apriBudget()">Budget</button>
       <button class="btn sm" onclick="gestisciRicorrenti()">Ricorrenti (${dati.ricorrenti.length})</button>
@@ -2031,44 +2121,12 @@ function renderConti(){
     ${budget.length ? `<div class="box"><div class="box-h"><h3>Budget di ${nomePeriodo(meseVista)}</h3>
       <span class="sub">quanto hai già consumato</span></div><div style="margin-top:12px">${barre}</div></div>` : ""}
 
-    <div class="box">
-      <div class="box-h"><h3>Dove sono andati i soldi</h3>
-        <span class="sub">${nomePeriodo(meseVista)}${filtro?" · "+esc(nomeConto(filtro)):""}</span>
-        <div class="spacer"></div>
-        <button class="btn sm ghost" onclick="apriCategorie()" title="Rinomina o elimina le categorie">🗂 Gestisci</button></div>
-      <div class="grid2" style="margin-top:10px;gap:22px">
-        <div><div class="lab" style="font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">Uscite</div>
-          <table>${listaCat(catU, usc, "neg")}</table></div>
-        <div><div class="lab" style="font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:6px">Entrate</div>
-          <table>${listaCat(catE, ent, "pos")}</table></div>
-      </div>
-    </div>
+    ${boxCategorie}
 
-    <div class="sec-head" style="margin-top:22px">
-      <h2>${catF ? `${esc(catF)} · ${nomePeriodo(meseVista)}` : `Movimenti di ${nomePeriodo(meseVista)}`}</h2>
-      ${catF ? `<span class="pill cat" style="font-size:12.5px">${selezionati.length} movimenti ·
-          <b class="${totCat<0?"neg":"pos"}">${totCat<0?"−":"+"}${eur(Math.abs(totCat))}</b></span>
-        <button class="btn sm" onclick="togliFiltroCat()">✕ Tutte le categorie</button>` : ""}
-      <button class="btn sm" onclick="riapplicaCategorie()"
-        title="Riapplica le categorie automatiche ai movimenti di questo periodo">🏷 Aggiorna categorie</button>
-      <div class="spacer"></div>
-      ${dati.movimentiConto.some(m=>m.interno) ? `<span style="color:var(--txt2);font-size:12.5px">
-        i trasferimenti fra i tuoi conti non contano come entrate o uscite</span>` : ""}</div>
-    ${righe ? `<div class="tbox"><table>
-      <thead><tr><th>Data</th><th>Tipo</th><th class="num">Importo</th><th>Categoria</th><th>Conto</th><th>Descrizione</th><th></th></tr></thead>
-      <tbody>${righe}</tbody></table></div>`
-      : `<div class="vuoto">${catF ? `Nessun movimento in <b>${esc(catF)}</b> in questo periodo.`
-          : "Nessun movimento in questo periodo."}</div>`}
+    ${secMovimenti}
 
     <div style="height:26px"></div>
-    <div class="box" style="padding-bottom:0">
-      <div class="box-h"><h3>Riepilogo mese per mese</h3><span class="sub">clic su un mese per aprirlo</span></div>
-      ${righeMesi ? `<div class="tbox" style="border:none;box-shadow:none;margin:8px -18px 0"><table>
-        <thead><tr><th>Mese</th><th class="num">Entrate</th><th class="num">Uscite</th>
-          <th class="num">Risparmio</th><th class="num">% risparmiato</th></tr></thead>
-        <tbody>${righeMesi}</tbody></table></div>`
-        : `<div class="vuoto" style="padding:26px;margin-bottom:16px">Ancora nessun movimento registrato.</div>`}
-    </div>`;
+    ${boxMesi}`;
 }
 
 /* ==========================================================
@@ -2078,10 +2136,15 @@ function vaiSezione(s){
   vistaCorrente = {sezione:s, tipo:"home", id:null, tab:"movimenti"};
   render(); window.scrollTo(0,0);
 }
-function filtraConto(id){ vistaCorrente.id = (vistaCorrente.id===id ? null : id); render(); }
-function filtraCat(c){ vistaCorrente.cat = (vistaCorrente.cat===c ? null : c); render(); window.scrollTo({top:document.body.scrollHeight*0.55, behavior:"smooth"}); }
+function apriConto(id){ vistaCorrente = {sezione:"conti", tipo:"home", id, tab:"movimenti"}; render(); window.scrollTo(0,0); }
+function filtraCat(c){
+  if(vistaCorrente.id){                       // dentro un conto: mostra i movimenti di quella categoria
+    const altra = vistaCorrente.tab === "categorie" || vistaCorrente.cat !== c;
+    vistaCorrente.cat = altra ? c : null; vistaCorrente.tab = "movimenti"; render(); return;
+  }
+  vistaCorrente.cat = (vistaCorrente.cat===c ? null : c); render(); window.scrollTo({top:document.body.scrollHeight*0.55, behavior:"smooth"}); }
 function togliFiltroCat(){ vistaCorrente.cat = null; render(); }
-function vaiMese(k){ meseVista = k; render(); }
+function vaiMese(k){ meseVista = k; if(vistaCorrente.tab==="andamento") vistaCorrente.tab = "movimenti"; render(); }
 function apri(id){ vistaCorrente = {sezione:"inv", tipo:"dettaglio", id, tab:"movimenti"}; render(); window.scrollTo(0,0); }
 function tornaHome(){ vistaCorrente = {sezione:vistaCorrente.sezione||"inv", tipo:"home", id:null}; render(); }
 function cambiaTab(t){ vistaCorrente.tab = t; render(); }
