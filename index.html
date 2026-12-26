@@ -95,6 +95,17 @@
   .pcard .cap{font-size:24px;font-weight:700;margin:12px 0 2px;letter-spacing:-.5px}
   .pcard .riga{display:flex;justify-content:space-between;font-size:13px;color:var(--txt2);padding:3px 0}
   .pcard .riga b{color:var(--txt);font-weight:550}
+  /* piattaforme nella home: quadratini, 3 per fila sul telefono */
+  .quadri{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .quadro{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);
+    aspect-ratio:1;min-width:0;padding:8px;cursor:pointer;color:var(--txt);text-align:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .quadro:hover{border-color:var(--acc)}
+  .quadro span,.quadro b{max-width:100%;overflow:hidden;overflow-wrap:anywhere}
+  .quadro .nome{font-weight:650;font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .quadro .cap{font-size:18px;font-weight:700;letter-spacing:-.4px;white-space:nowrap}
+  .quadro .cat{font-size:10.5px;line-height:1.2;color:var(--txt2);text-transform:uppercase;letter-spacing:.3px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .vuoto{border:1px dashed var(--line);border-radius:var(--r);padding:34px;text-align:center;color:var(--txt2)}
 
   /* ---------- DETTAGLIO ---------- */
@@ -214,6 +225,10 @@
     .wrap{padding:14px 12px 70px}
     .topbar{padding:8px 12px;gap:10px}
     .sec-head{flex-wrap:wrap}
+    .quadri{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .quadro{padding:6px}
+    .quadro .nome{font-size:13px}
+    .quadro .cap{font-size:clamp(13px,4.1vw,17px)}
     .tabs{overflow-x:auto;scrollbar-width:none}
     .tab{white-space:nowrap}
     .grid2{grid-template-columns:1fr}
@@ -1262,19 +1277,20 @@ function renderHome(){
   const t = totali();
   const cards = dati.piattaforme.map(p=>{
     const c = calcola(p);
-    return `<div class="pcard" onclick="apri('${p.id}')">
-      <div class="nome">${esc(p.nome)}</div>
-      <div class="cat">${esc(p.categoria||"—")}${valPiat(p)==="USD"?" · in dollari":""}</div>
-      <div class="cap">${eur(c.capitale)}</div>
-      <div class="riga"><span>Depositato</span><b>${eur(c.dep)}</b></div>
-      <div class="riga"><span>Prelevato</span><b>${eur(c.pre)}</b></div>
-      <div class="riga"><span>Guadagno</span><b class="${segno(c.pnl)}">${c.pnl>0?"+":""}${eur(c.pnl)}</b></div>
-      <div class="riga"><span>${portafoglio(p)?`Monete in portafoglio`:`Rendimento`}</span>
-        <b class="${portafoglio(p)?"":segno(c.pnl)}">${portafoglio(p)?c.nOp:`${c.roi>0?"+":""}${c.roi.toFixed(1)}%`}</b></div>
-    </div>`;
+    return `<button class="quadro" onclick="apri('${p.id}')">
+      <span class="nome">${esc(p.nome)}</span>
+      <b class="cap">${eur(c.capitale)}</b>
+      <span class="cat">${esc(p.categoria||"—")}</span>
+    </button>`;
   }).join("");
 
   $("#vista").innerHTML = `
+    <div class="sec-head"><h2>Le tue piattaforme</h2><div class="spacer"></div>
+      ${dati.piattaforme.length ? `<button class="btn sm" onclick="nuovoTr('trasferimento')">⇄ Trasferimento</button>` : ""}
+      <button class="btn primary sm" onclick="nuovaPiattaforma()">+ Aggiungi piattaforma</button></div>
+    ${dati.piattaforme.length ? `<div class="quadri">${cards}</div>`
+      : `<div class="vuoto">Nessuna piattaforma. Aggiungi il primo sito di investimento per iniziare.</div>`}
+    <div style="height:24px"></div>
     <div class="kpis">
       <div class="kpi"><div class="lab">Capitale investito</div><div class="val">${eur(t.capitale)}</div>
         <div class="sub">${dati.piattaforme.length} piattaform${dati.piattaforme.length===1?"a":"e"}${
@@ -1285,12 +1301,7 @@ function renderHome(){
         <div class="val ${segno(t.pnl)}">${t.pnl>0?"+":""}${eur(t.pnl)}</div>
         <div class="sub ${segno(t.pnl)}">${t.dep>0 ? (t.pnl/t.dep*100>0?"+":"")+(t.pnl/t.dep*100).toFixed(1)+"% sul depositato" : "—"}</div></div>
     </div>
-    <div class="sec-head"><h2>Le tue piattaforme</h2><div class="spacer"></div>
-      ${dati.piattaforme.length ? `<button class="btn sm" onclick="nuovoTr('trasferimento')">⇄ Trasferimento</button>` : ""}
-      <button class="btn primary sm" onclick="nuovaPiattaforma()">+ Aggiungi piattaforma</button></div>
-    ${dati.piattaforme.length ? `<div class="cards">${cards}</div>`
-      : `<div class="vuoto">Nessuna piattaforma. Aggiungi il primo sito di investimento per iniziare.</div>`}
-    ${dati.piattaforme.length ? `<div style="height:24px"></div>${boxAndamento(dati.piattaforme,"Andamento del capitale totale")}` : ""}`;
+    ${dati.piattaforme.length ? `${boxAndamento(dati.piattaforme,"Andamento del capitale totale")}` : ""}`;
   attivaGrafico();
 }
 
