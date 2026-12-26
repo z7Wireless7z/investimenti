@@ -2,3 +2,7 @@
 *.json
 !manifest.json
 *.txt
+
+# Le istruzioni per Claude stanno fuori dal repository
+CLAUDE.md
+STORIA.md
