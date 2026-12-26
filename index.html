@@ -206,6 +206,13 @@
   .seg{display:flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
   .seg button{flex:1;background:var(--bg);border:none;color:var(--txt2);padding:9px;cursor:pointer}
   .seg button.on{background:var(--acc2);color:#fff;font-weight:600}
+  .versione{text-align:center;color:var(--txt2);font-size:12.5px;margin-top:26px}
+  .campo input.cursore{-webkit-appearance:none;appearance:none;height:26px;padding:0;border-radius:13px;cursor:pointer;touch-action:none}
+  .cursore::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:transparent;border:4px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.35)}
+  .griglia-col{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+  .griglia-col button{height:34px;border-radius:8px;cursor:pointer;border:2px solid transparent;padding:0}
+  .griglia-col button.on{border-color:var(--txt)}
   dialog.grande{width:min(960px,96vw)}
   .imp-tab{max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
   .imp-tab table{background:none}
@@ -284,6 +291,7 @@
 
 <div class="wrap">
   <div id="vista"></div>
+  <div class="versione" id="versione"></div>
 </div>
 
 <input type="file" id="fileInput" accept=".json,.txt,application/json,text/plain" hidden>
@@ -531,18 +539,27 @@
     <div class="dlg-h" id="clT">Colore</div>
     <div class="dlg-b">
       <div class="campo"><label>Scegli dalla griglia</label>
-        <div id="clGriglia" style="display:grid;grid-template-columns:repeat(8,1fr);gap:8px"></div></div>
+        <div id="clGriglia" class="griglia-col"></div></div>
+      <div class="campo"><label>Oppure crealo tu: tinta</label>
+        <input type="range" min="0" max="360" id="clH" class="cursore" aria-label="Tinta"></div>
+      <div class="campo"><label>Intensità</label>
+        <input type="range" min="0" max="100" id="clS" class="cursore" aria-label="Intensità"></div>
+      <div class="campo"><label>Da scuro a chiaro</label>
+        <input type="range" min="0" max="100" id="clL" class="cursore" aria-label="Da scuro a chiaro"></div>
       <div class="grid2" style="margin-top:6px">
-        <div class="campo"><label>Oppure un colore tuo</label>
+        <div class="campo"><label>Altri modi per sceglierlo</label>
           <input type="color" id="clTinta" style="height:42px;padding:4px;cursor:pointer"></div>
-        <div class="campo"><label>Trasparenza: <b id="clPerc">22%</b> di pieno</label>
+        <div class="campo" id="campoOpac"><label>Trasparenza: <b id="clPerc">22%</b> di pieno</label>
           <input type="range" min="8" max="100" step="2" id="clOpac" style="padding:0"></div>
       </div>
       <div class="campo"><label>Anteprima</label>
         <div style="display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px">
           <span class="pill cat" id="clPreview" style="font-size:13px">Categoria</span>
-          <span style="color:var(--txt2);font-size:12.5px">così apparirà nelle tabelle</span>
+          <span style="color:var(--txt2);font-size:12.5px" id="clDove">così apparirà nelle tabelle</span>
         </div></div>
+      <div class="campo"><label>Colori salvati</label>
+        <div id="clSalvati" class="griglia-col"></div>
+        <button type="button" class="btn sm" id="clSalvaPref" style="margin-top:10px">💾 Salva questo colore</button></div>
     </div>
     <div class="dlg-f">
       <button class="btn" value="auto" id="clAuto" formnovalidate>Colore automatico</button>
@@ -795,6 +812,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
+const VERSIONE_APP = 5;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -809,6 +827,7 @@ const VUOTO = () => ({
   spostamenti:[],               // monete passate da un portafoglio all'altro
   regoleCat:[],                 // parola nella descrizione → categoria, imparate importando
   coloriCat:{},                 // categoria → {tinta, opacita}
+  coloriSalvati:[],             // colori preferiti, da riusare
   giornoInizioMese:1,           // da che giorno comincia il mese contabile (1 = mese solare)
   cambioUsd:1.08,               // quanti dollari vale 1 euro (EUR/USD)
   cambioUsdData:null
@@ -958,6 +977,10 @@ const fmt = n => soldi(n, valutaVista);
 const dataIt = d => d ? d.split("-").reverse().join("/") : "—";
 const segno = n => (n>0?"pos":n<0?"neg":"");
 
+/* colore del titolo scelto per una piattaforma o un conto (campo "colore") */
+const COLORE_OK = /^#[0-9a-f]{6}$/i;
+const stileTitolo = o => COLORE_OK.test(o.colore||"") ? `color:${o.colore}` : "";
+
 /* dati vecchi o incompleti → struttura sempre completa */
 function normalizza(j){
   const base = VUOTO();
@@ -975,6 +998,7 @@ function normalizza(j){
   if(!(+out.cambioUsd > 0)) out.cambioUsd = 1.08;
   if(!Array.isArray(out.regoleCat)) out.regoleCat = [];
   if(!out.coloriCat || typeof out.coloriCat !== "object") out.coloriCat = {};
+  out.coloriSalvati = Array.isArray(out.coloriSalvati) ? out.coloriSalvati.filter(c=>COLORE_OK.test(c)) : [];
   out.giornoInizioMese = Math.min(28, Math.max(1, +out.giornoInizioMese || 1));
   out.piattaforme.forEach(p=>{
     if(!Array.isArray(p.movimenti)) p.movimenti = [];
@@ -1278,7 +1302,7 @@ function renderHome(){
   const cards = dati.piattaforme.map(p=>{
     const c = calcola(p);
     return `<button class="quadro" onclick="apri('${p.id}')">
-      <span class="nome">${esc(p.nome)}</span>
+      <span class="nome" style="${stileTitolo(p)}">${esc(p.nome)}</span>
       <b class="cap">${eur(c.capitale)}</b>
       <span class="cat">${esc(p.categoria||"—")}</span>
     </button>`;
@@ -1419,10 +1443,11 @@ function renderDettaglio(){
   $("#vista").innerHTML = `
     <button class="back" onclick="tornaHome()">← Tutte le piattaforme</button>
     <div class="sec-head">
-      <div><h2 style="font-size:22px">${esc(p.nome)}</h2>
+      <div><h2 style="font-size:22px;${stileTitolo(p)}">${esc(p.nome)}</h2>
         <div style="color:var(--txt2);font-size:13px">${esc(p.categoria||"—")} · ${esc(p.valuta||"EUR")}${
           p.interesse ? ` · <b>${fmt(p.interesse.importo)} al giorno</b> dal ${dataIt(p.interesse.dal)}` : ""}${p.note?" · "+esc(p.note):""}</div></div>
       <div class="spacer"></div>
+      <button class="btn sm" onclick="apriColoreTitolo('piattaforme','${p.id}')">🎨 Colore</button>
       <button class="btn sm" onclick="modPiattaforma('${p.id}')">Modifica</button>
       <button class="btn sm danger" onclick="delPiattaforma('${p.id}')">Elimina</button>
     </div>
@@ -1858,12 +1883,13 @@ function renderConti(){
     const s = saldoConto(c);
     const e = totMese(meseVista,"entrata",c.id), u = totMese(meseVista,"uscita",c.id);
     return `<div class="pcard" style="${filtro===c.id?"border-color:var(--acc)":""}" onclick="filtraConto('${c.id}')">
-      <div class="nome">${esc(c.nome)}</div>
+      <div class="nome" style="${stileTitolo(c)}">${esc(c.nome)}</div>
       <div class="cat">${esc(c.tipo||"—")}</div>
       <div class="cap ${s<0?"neg":""}">${eur(s)}</div>
       <div class="riga"><span>Entrate del mese</span><b class="pos">+${eur(e)}</b></div>
       <div class="riga"><span>Uscite del mese</span><b class="neg">−${eur(u)}</b></div>
       <div class="azioni" style="margin-top:8px">
+        <button class="icon" title="Colore del titolo" onclick="event.stopPropagation();apriColoreTitolo('conti','${c.id}')">🎨</button>
         <button class="icon" title="Modifica" onclick="event.stopPropagation();modConto('${c.id}')">✎</button>
         <button class="icon del" title="Elimina" onclick="event.stopPropagation();delConto('${c.id}')">🗑</button>
       </div></div>`;
@@ -3449,43 +3475,94 @@ $("#btnCategorie").onclick = ()=>{ chiudiMenu(); apriCategorie(); };
 
 const usiCategoria = c => dati.movimentiConto.filter(m=>(m.categoria||"")===c).length;
 
-let catColore = null;
+let catColore = null;            // categoria di cui si sceglie il colore
+let titoloColore = null;         // oppure la piattaforma o il conto di cui si colora il titolo
+/* la griglia: i colori delle categorie piu' una fila di tinte chiare */
+const GRIGLIA = [...TAVOLOZZA, "#38bdf8","#22d3ee","#34d399","#a3e635","#facc15","#fb923c","#f87171","#f472b6"];
 function apriColore(nome){
-  catColore = nome;
+  catColore = nome; titoloColore = null;
   const c = coloreCat(nome);
+  mostraColore(nome, c.tinta, c.opacita);
+}
+function apriColoreTitolo(gruppo, id){
+  const o = dati[gruppo].find(x=>x.id===id); if(!o) return;
+  catColore = null; titoloColore = o;
+  mostraColore(o.nome, stileTitolo(o) ? o.colore : "#38bdf8", 1);
+}
+function mostraColore(nome, tinta, opacita){
+  const tit = !!titoloColore;
   $("#clT").textContent = "Colore per: " + nome;
-  $("#clTinta").value = c.tinta;
-  $("#clOpac").value = Math.round(c.opacita * 100);
-  $("#clGriglia").innerHTML = TAVOLOZZA.map(t=>`
-    <button type="button" data-t="${t}" title="${t}" style="height:34px;border-radius:8px;cursor:pointer;
-      background:${t};border:2px solid ${t===c.tinta?"var(--txt)":"transparent"}"></button>`).join("");
-  $("#clGriglia").querySelectorAll("button").forEach(b=> b.onclick = ()=>{
-    $("#clTinta").value = b.dataset.t;
-    $("#clGriglia").querySelectorAll("button").forEach(x=>
-      x.style.border = "2px solid " + (x===b ? "var(--txt)" : "transparent"));
-    anteprimaColore();
-  });
-  anteprimaColore();
+  $("#campoOpac").style.display = tit ? "none" : "";
+  $("#clAuto").textContent = tit ? "Colore normale" : "Colore automatico";
+  $("#clDove").textContent = tit ? "così apparirà il titolo" : "così apparirà nelle tabelle";
+  $("#clOpac").value = Math.round(opacita * 100);
+  $("#clGriglia").innerHTML = GRIGLIA.map(bottoneColore).join("");
+  scegliTinta(tinta);
+  $("#dlgColore").returnValue = "annulla";      // chiudere col tasto indietro non deve salvare
   $("#dlgColore").showModal();
 }
-function anteprimaColore(){
-  const tinta = $("#clTinta").value, op = +$("#clOpac").value / 100;
-  $("#clPerc").textContent = Math.round(op*100) + "%";
-  const [r,g,b] = rgbDi(tinta);
-  const testo = op >= 0.5 ? (chiaro(tinta) > 0.62 ? "#10171f" : "#ffffff") : tinta;
-  const pv = $("#clPreview");
-  pv.textContent = catColore || "Categoria";
-  pv.style.cssText = `font-size:13px;background:rgba(${r},${g},${b},${op});color:${testo}`;
+const bottoneColore = t => `<button type="button" data-t="${t}" title="${t}" style="background:${t}"
+  onclick="scegliTinta(this.dataset.t)"></button>`;
+function scegliTinta(t){
+  $("#clTinta").value = t;
+  const [H,S,L] = hslDi(t);
+  $("#clH").value = H; $("#clS").value = S; $("#clL").value = L;
+  anteprimaColore();
 }
-$("#clTinta").addEventListener("input", anteprimaColore);
+function hslDi(hex){
+  const [r,g,b] = rgbDi(hex).map(v=>v/255);
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b), d = mx - mn, l = (mx+mn)/2;
+  const s = d ? d / (1 - Math.abs(2*l-1)) : 0;
+  const h = !d ? 0 : mx===r ? ((g-b)/d + 6) % 6 : mx===g ? (b-r)/d + 2 : (r-g)/d + 4;
+  return [Math.round(h*60), Math.round(s*100), Math.round(l*100)];
+}
+function hexDaHsl(h, s, l){
+  s /= 100; l /= 100;
+  const k = n => (n + h/30) % 12, a = s * Math.min(l, 1-l);
+  return "#" + [0,8,4].map(n=> Math.round(255 * (l - a * Math.max(-1, Math.min(k(n)-3, 9-k(n), 1))))
+    .toString(16).padStart(2,"0")).join("");
+}
+function anteprimaColore(){
+  const tinta = $("#clTinta").value.toLowerCase(), op = +$("#clOpac").value / 100;
+  const H = $("#clH").value, S = $("#clS").value, L = $("#clL").value;
+  $("#clH").style.background = "linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)";
+  $("#clS").style.background = `linear-gradient(90deg,hsl(${H},0%,${L}%),hsl(${H},100%,${L}%))`;
+  $("#clL").style.background = `linear-gradient(90deg,#000,hsl(${H},${S}%,50%),#fff)`;
+  $("#clPerc").textContent = Math.round(op*100) + "%";
+  const pv = $("#clPreview");
+  if(titoloColore){
+    pv.textContent = titoloColore.nome;
+    pv.style.cssText = `font-size:16.5px;font-weight:650;background:none;padding:0;color:${tinta}`;
+  }else{
+    const [r,g,b] = rgbDi(tinta);
+    const testo = op >= 0.5 ? (chiaro(tinta) > 0.62 ? "#10171f" : "#ffffff") : tinta;
+    pv.textContent = catColore || "Categoria";
+    pv.style.cssText = `font-size:13px;background:rgba(${r},${g},${b},${op});color:${testo}`;
+  }
+  $("#clSalvati").innerHTML = dati.coloriSalvati.map(bottoneColore).join("")
+    || `<span class="hint" style="grid-column:1/-1;margin:0">Ancora nessuno: scegli un colore e tocca Salva.</span>`;
+  $("#clSalvaPref").textContent = dati.coloriSalvati.includes(tinta) ? "🗑 Togli dai salvati" : "💾 Salva questo colore";
+  document.querySelectorAll("#dlgColore .griglia-col button").forEach(x=> x.classList.toggle("on", x.dataset.t === tinta));
+}
+["#clH","#clS","#clL"].forEach(s=> $(s).addEventListener("input", ()=>{
+  $("#clTinta").value = hexDaHsl(+$("#clH").value, +$("#clS").value, +$("#clL").value);
+  anteprimaColore();
+}));
+$("#clSalvaPref").onclick = ()=>{
+  const t = $("#clTinta").value.toLowerCase(), c = dati.coloriSalvati;
+  dati.coloriSalvati = c.includes(t) ? c.filter(x=>x!==t) : [...c, t];
+  salva(); anteprimaColore();
+};
+$("#clTinta").addEventListener("input", ()=> scegliTinta($("#clTinta").value));
 $("#clOpac").addEventListener("input", anteprimaColore);
 $("#dlgColore").addEventListener("close", ()=>{
-  const esito = $("#dlgColore").returnValue;
-  if(esito === "annulla" || !catColore) { catColore = null; return; }
-  if(esito === "auto") delete dati.coloriCat[catColore];
-  else if(esito === "ok") dati.coloriCat[catColore] = {tinta:$("#clTinta").value, opacita:+$("#clOpac").value/100};
-  else { catColore = null; return; }
-  catColore = null;
+  const esito = $("#dlgColore").returnValue, cat = catColore, tit = titoloColore;
+  catColore = null; titoloColore = null;
+  if((esito !== "ok" && esito !== "auto") || (!cat && !tit)) return;
+  const tinta = $("#clTinta").value;
+  if(tit) tit.colore = esito === "auto" ? null : tinta;
+  else if(esito === "auto") delete dati.coloriCat[cat];
+  else dati.coloriCat[cat] = {tinta, opacita:+$("#clOpac").value/100};
   salva();
   if($("#dlgCat").open) apriCategorie(); else render();
 });
@@ -3660,6 +3737,7 @@ $("#btnTema").onclick = ()=>{
   if("serviceWorker" in navigator && location.protocol.startsWith("http"))
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   if(!meseVista) meseVista = periodoDi(oggi());
+  $("#versione").textContent = "Versione " + VERSIONE_APP;
   statoPrec = JSON.stringify(dati);
   aggiornaFrecce();
   render();
