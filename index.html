@@ -72,6 +72,8 @@
   .menu button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;
     color:var(--txt);text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px}
   .menu button:hover{background:rgba(127,127,127,.12);color:var(--acc)}
+  .menu .frecce{gap:8px;margin:2px 4px 6px}
+  .menu .fre{flex:1;height:42px;justify-content:center;padding:0;border:1px solid var(--line);background:var(--card)}
   .menu hr{border:none;border-top:1px solid var(--line);margin:5px 8px}
   .menu [hidden]{display:none!important}
 
@@ -257,22 +259,23 @@
       <button id="secCon" onclick="vaiSezione('conti')">🏦 Conti</button>
     </div>
     <div class="spacer"></div>
-    <div class="frecce">
-      <button class="fre" id="btnAnnulla" onclick="annulla()" title="Niente da annullare" disabled>
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M10 7L5 12l5 5"/><path d="M5 12h9a5 5 0 0 1 0 10h-1"/></svg>
-      </button>
-      <button class="fre" id="btnRifai" onclick="rifai()" title="Niente da rifare" disabled>
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round"><path d="M14 7l5 5-5 5"/><path d="M19 12h-9a5 5 0 0 0 0 10h1"/></svg>
-      </button>
-    </div>
     <div class="stato" id="statoBox" onclick="azioneStato()" title="Collega o ricollega il file dei dati">
       <span class="dot" id="dot"></span><span id="statoTxt">Non collegato</span></div>
     <button class="btn sm ghost" id="btnTema" title="Chiaro / scuro">🌙</button>
     <div class="menu-box">
       <button class="btn-menu" id="btnMenu" title="Menu"><i></i><i></i><i></i></button>
       <div class="menu" id="menu">
+        <div class="frecce">
+          <button class="fre" id="btnAnnulla" onclick="annulla()" title="Niente da annullare" disabled>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round"><path d="M10 7L5 12l5 5"/><path d="M5 12h9a5 5 0 0 1 0 10h-1"/></svg>
+          </button>
+          <button class="fre" id="btnRifai" onclick="rifai()" title="Niente da rifare" disabled>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round"><path d="M14 7l5 5-5 5"/><path d="M19 12h-9a5 5 0 0 0 0 10h1"/></svg>
+          </button>
+        </div>
+        <hr>
         <button id="btnFile">🔗 Collega file dati</button>
         <button id="btnRicarica">🔄 Ricarica dal file</button>
         <button id="btnMese">📅 Inizio del mese</button>
@@ -734,7 +737,7 @@
         <div class="campo"><label>Importo (€) *</label><input type="number" step="0.01" id="tImp" required placeholder="0.00"></div>
       </div>
       <div class="grid2">
-        <div class="campo"><label id="tContoLab">Conto *</label><select id="tConto" required></select></div>
+        <div class="campo" id="campoConto"><label id="tContoLab">Conto *</label><select id="tConto" required></select></div>
         <div class="campo" id="campoCat"><label>Categoria</label>
           <input id="tCat" list="listaCatMov" placeholder="Es. Spesa, Stipendio">
           <datalist id="listaCatMov"></datalist></div>
@@ -812,7 +815,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
-const VERSIONE_APP = 7;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
+const VERSIONE_APP = 8;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -2703,6 +2706,10 @@ function vestiTr(){
   $("#tContoLab").textContent  = tr ? "Da dove escono *" : "Conto *";
   $("#dlgTrT").textContent = tr ? "Nuovo trasferimento"
     : tipoTr === "entrata" ? "Nuova entrata" : "Nuova uscita";
+  /* dentro la pagina di un conto il conto e' gia' scelto: sta nel titolo, non fra i campi */
+  const qui = !tr && !modifica && vistaCorrente.sezione === "conti" && dati.conti.find(c=>c.id===vistaCorrente.id);
+  $("#campoConto").style.display = qui ? "none" : "";
+  if(qui) $("#dlgTrT").innerHTML += ` · <span style="${stileTitolo(qui)}">${esc(qui.nome)}</span>`;
   if(tr){
     const da = $("#tConto").value, a = $("#tA").value;
     opzioniTutti("#tConto", da && da.includes(":") ? da : (dati.conti[0] ? "c:"+dati.conti[0].id : ""));
