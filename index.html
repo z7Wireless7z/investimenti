@@ -827,7 +827,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
-const VERSIONE_APP = 9;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
+const VERSIONE_APP = 10;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -1314,26 +1314,39 @@ function render(){
 function renderHome(){
   valutaVista = "EUR";
   const t = totali();
-  const cards = dati.piattaforme.map(p=>{
-    const c = calcola(p);
+  /* ogni piattaforma parla la sua valuta: euro da una parte, dollari dall'altra */
+  const cardPiat = p=>{
+    const c = calcola(p, valPiat(p));
     return `<button class="quadro" onclick="apri('${p.id}')">
       <span class="nome" style="${stileTitolo(p)}">${esc(p.nome)}</span>
-      <b class="cap">${eur(c.capitale)}</b>
+      <b class="cap">${soldi(c.capitale, valPiat(p))}</b>
       <span class="cat">${esc(p.categoria||"—")}</span>
     </button>`;
-  }).join("");
+  };
+  const gruppoPiat = (v, titolo)=>{
+    const lista = dati.piattaforme.filter(p=> valPiat(p) === v);
+    if(!lista.length) return "";
+    const tot = lista.reduce((s,p)=> s + calcola(p, v).capitale, 0);
+    return `<div style="display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin:4px 0 8px">
+        <span style="font-size:12.5px;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px">${titolo}</span>
+        <b>${soldi(tot, v)}</b>${v==="USD" ? `<span style="font-size:12.5px;color:var(--txt2)">circa ${eur(inEur(tot, v))}</span>` : ""}</div>
+      <div class="quadri" style="margin-bottom:18px">${lista.map(cardPiat).join("")}</div>`;
+  };
+  const cards = gruppoPiat("EUR", "Piattaforme euro") + gruppoPiat("USD", "Piattaforme dollaro");
+  const conDollari = dati.piattaforme.some(p=> valPiat(p) === "USD");
 
   $("#vista").innerHTML = `
     <div class="sec-head"><h2>Le tue piattaforme</h2><div class="spacer"></div>
       ${dati.piattaforme.length ? `<button class="btn sm" onclick="nuovoTr('trasferimento')">⇄ Trasferimento</button>` : ""}
       <button class="btn primary sm" onclick="nuovaPiattaforma()">+ Aggiungi piattaforma</button></div>
-    ${dati.piattaforme.length ? `<div class="quadri">${cards}</div>`
+    ${dati.piattaforme.length ? cards
       : `<div class="vuoto">Nessuna piattaforma. Aggiungi il primo sito di investimento per iniziare.</div>`}
-    <div style="height:24px"></div>
+    <div style="height:6px"></div>
     <div class="kpis">
       <div class="kpi"><div class="lab">Capitale investito</div><div class="val">${eur(t.capitale)}</div>
         <div class="sub">${dati.piattaforme.length} piattaform${dati.piattaforme.length===1?"a":"e"}${
-          dati.conti.length ? ` · patrimonio totale ${eur(t.capitale + liquidita())}` : ""}</div></div>
+          dati.conti.length ? ` · patrimonio totale ${eur(t.capitale + liquidita())}` : ""}${
+          conDollari ? `<br>dollari convertiti in euro: 1 € = ${(+dati.cambioUsd||1.08).toFixed(4).replace(".",",")} $` : ""}</div></div>
       <div class="kpi"><div class="lab">Totale depositato</div><div class="val">${eur(t.dep)}</div></div>
       <div class="kpi"><div class="lab">Totale prelevato</div><div class="val">${eur(t.pre)}</div></div>
       <div class="kpi"><div class="lab">Guadagno netto</div>

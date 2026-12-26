@@ -1,6 +1,6 @@
 // Investimenti: fa funzionare l'app anche senza internet.
 // A ogni modifica dell'app aumenta VERSIONE, cosi' il telefono scarica quella nuova.
-const VERSIONE = "investimenti-v9";
+const VERSIONE = "investimenti-v10";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSIONE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
