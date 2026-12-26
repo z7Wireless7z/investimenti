@@ -1802,7 +1802,7 @@ function boxAndamento(lista, titolo, val){
    ========================================================== */
 function ricorrentiInAttesa(){
   const oggiN = new Date().getDate();
-  const mese = periodoDi(oggi());
+  const mese = oggi().slice(0,7);      // una volta per mese del calendario, qualunque sia l'inizio del mese
   return dati.ricorrenti.filter(r => r.attiva !== false
     && r.ultimaGenerata !== mese
     && oggiN >= (+r.giorno||1));
@@ -1822,7 +1822,7 @@ function registraTutte(){
     const g = String(Math.min(+r.giorno||1, 28)).padStart(2,"0");
     dati.movimentiConto.push({id:uid(), data:`${mese}-${g}`, contoId:r.contoId, tipo:r.tipo,
       importo:+r.importo||0, categoria:r.categoria||"", note:r.nome + " (ricorrente)"});
-    r.ultimaGenerata = periodoDi(`${mese}-${g}`);
+    r.ultimaGenerata = mese;
   });
   salva(); render(); toast("Ricorrenti registrate ✔");
 }
@@ -2153,7 +2153,7 @@ function modPosizione(id){
   $("#dlgPosT").textContent = "Modifica " + (modifica.simbolo||"moneta");
   $("#zSim").value=modifica.simbolo||""; $("#zNome").value=modifica.nome||"";
   $("#zQta").value=modifica.quantita ?? ""; $("#zPrezzo").value=modifica.prezzo ?? "";
-  $("#zMedio").value=modifica.prezzoMedio ?? ""; $("#zCosto").value=modifica.costo ?? "";
+  $("#zMedio").value=modifica.prezzoMedio ?? ""; $("#zCosto").value=modifica.costo != null ? +(+modifica.costo).toFixed(2) : "";
   $("#zNote").value=modifica.note||"";
   fonteCosto = modifica.fonteCosto || "medio";
   $("#zValuta").value = modifica.valutaPrezzo || "EUR";
@@ -2278,9 +2278,13 @@ function applicaInvestimento(p, x, importo, quantita, data){
                       quantita: quantita || 0});
   const qPrima = +x.quantita||0, cPrima = costoPosizione(x, valPiat(p));
   if(quantita) x.quantita = Math.max(0, qPrima + quantita);
-  const cDopo = Math.max(0, cPrima + importo);
-  x.costo = cDopo; x.fonteCosto = "totale";
-  x.prezzoMedio = (+x.quantita > 0) ? cDopo / (+x.quantita) : null;
+  /* chi compra aggiunge quello che spende; chi vende toglie solo il costo delle monete uscite,
+     cosi' il prezzo medio di quelle rimaste non cambia */
+  const cDopo = importo >= 0 ? cPrima + importo
+    : (qPrima > 0 ? cPrima * (+x.quantita||0) / qPrima : cPrima);
+  x.costo = conv(cDopo, valPiat(p), x.valutaPrezzo);   // il costo sta nella valuta della moneta
+  x.fonteCosto = "totale";
+  x.prezzoMedio = (+x.quantita > 0) ? x.costo / (+x.quantita) : null;
 }
 
 /* ==========================================================
@@ -2370,7 +2374,7 @@ function spostaMoneta(pDa, pA, x, q, fee, data, note){
   /* --- di qua: meno quantita, meno costo, un prelievo che pareggia --- */
   x.quantita = Math.max(0, (+x.quantita||0) - q);
   const restoCosto = Math.max(0, costoPosizione(x, "EUR") - quotaCosto);
-  x.costo = conv(restoCosto, "EUR", vDa); x.fonteCosto = "totale";
+  x.costo = conv(restoCosto, "EUR", x.valutaPrezzo); x.fonteCosto = "totale";
   x.prezzoMedio = (+x.quantita > 0) ? x.costo / (+x.quantita) : null;
   pDa.allocazioni.push({id:uid(), data, posizioneId:x.id, simbolo:x.simbolo,
     importo: -conv(valoreEur, "EUR", vDa), quantita: -q, trasf:tid});
@@ -2387,7 +2391,7 @@ function spostaMoneta(pDa, pA, x, q, fee, data, note){
   }
   const costoPrima = costoPosizione(y, "EUR");
   y.quantita = (+y.quantita||0) + qArrivo;
-  y.costo = conv(costoPrima + quotaCosto, "EUR", valPiat(pA)); y.fonteCosto = "totale";
+  y.costo = conv(costoPrima + quotaCosto, "EUR", y.valutaPrezzo); y.fonteCosto = "totale";
   y.prezzoMedio = (+y.quantita > 0) ? y.costo / (+y.quantita) : null;
   pA.allocazioni.push({id:uid(), data, posizioneId:y.id, simbolo:y.simbolo,
     importo: conv(arrivoEur, "EUR", vA), quantita: qArrivo, trasf:tid});
@@ -2410,7 +2414,7 @@ function annullaSpostamento(tid){
     const x = pDa.posizioni.find(z=>(z.simbolo||"").toUpperCase()===sp.simbolo.toUpperCase());
     if(x){
       x.quantita = (+x.quantita||0) + sp.quantita;
-      x.costo = conv(costoPosizione(x,"EUR") + sp.quotaCostoEur, "EUR", valPiat(pDa));
+      x.costo = conv(costoPosizione(x,"EUR") + sp.quotaCostoEur, "EUR", x.valutaPrezzo);
       x.prezzoMedio = (+x.quantita>0) ? x.costo/(+x.quantita) : null;
     }
     pDa.allocazioni = (pDa.allocazioni||[]).filter(a=>a.trasf!==tid);
@@ -2420,7 +2424,7 @@ function annullaSpostamento(tid){
     const y = pA.posizioni.find(z=>(z.simbolo||"").toUpperCase()===sp.simbolo.toUpperCase());
     if(y){
       y.quantita = Math.max(0, (+y.quantita||0) - (sp.quantita - (sp.fee||0)));
-      y.costo = conv(Math.max(0, costoPosizione(y,"EUR") - sp.quotaCostoEur), "EUR", valPiat(pA));
+      y.costo = conv(Math.max(0, costoPosizione(y,"EUR") - sp.quotaCostoEur), "EUR", y.valutaPrezzo);
       y.prezzoMedio = (+y.quantita>0) ? y.costo/(+y.quantita) : null;
       if(+y.quantita === 0 && !y.costo) pA.posizioni = pA.posizioni.filter(z=>z!==y);
     }
@@ -3134,7 +3138,7 @@ function gestisciRicorrenti(){
       <td class="num">giorno ${r.giorno||1}</td>
       <td>${esc(nomeConto(r.contoId))}</td>
       <td>${r.categoria?`<span class="pill cat">${esc(r.categoria)}</span>`:"—"}</td>
-      <td>${r.ultimaGenerata===periodoDi(oggi())?`<span style="color:var(--pos)">già registrata</span>`:`<span style="color:var(--txt2)">da registrare</span>`}</td>
+      <td>${r.ultimaGenerata===oggi().slice(0,7)?`<span style="color:var(--pos)">già registrata</span>`:`<span style="color:var(--txt2)">da registrare</span>`}</td>
       <td><div class="azioni">
         <button class="icon" title="Modifica" onclick="modRicorrente('${r.id}')">✎</button>
         <button class="icon del" title="Elimina" onclick="delRicorrente('${r.id}')">🗑</button></div></td>
