@@ -812,7 +812,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
-const VERSIONE_APP = 5;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
+const VERSIONE_APP = 6;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -1881,26 +1881,31 @@ function renderConti(){
   /* --- card conti, divise fra disponibili e risparmi --- */
   const cardConto = c=>{
     const s = saldoConto(c);
-    const e = totMese(meseVista,"entrata",c.id), u = totMese(meseVista,"uscita",c.id);
-    return `<div class="pcard" style="${filtro===c.id?"border-color:var(--acc)":""}" onclick="filtraConto('${c.id}')">
-      <div class="nome" style="${stileTitolo(c)}">${esc(c.nome)}</div>
-      <div class="cat">${esc(c.tipo||"—")}</div>
-      <div class="cap ${s<0?"neg":""}">${eur(s)}</div>
-      <div class="riga"><span>Entrate del mese</span><b class="pos">+${eur(e)}</b></div>
-      <div class="riga"><span>Uscite del mese</span><b class="neg">−${eur(u)}</b></div>
-      <div class="azioni" style="margin-top:8px">
-        <button class="icon" title="Colore del titolo" onclick="event.stopPropagation();apriColoreTitolo('conti','${c.id}')">🎨</button>
-        <button class="icon" title="Modifica" onclick="event.stopPropagation();modConto('${c.id}')">✎</button>
-        <button class="icon del" title="Elimina" onclick="event.stopPropagation();delConto('${c.id}')">🗑</button>
-      </div></div>`;
+    return `<button class="quadro" style="${filtro===c.id?"border-color:var(--acc)":""}" onclick="filtraConto('${c.id}')">
+      <span class="nome" style="${stileTitolo(c)}">${esc(c.nome)}</span>
+      <b class="cap ${s<0?"neg":""}">${eur(s)}</b>
+      <span class="cat">${esc(c.tipo||"—")}</span>
+    </button>`;
   };
+  /* il conto toccato: i suoi numeri del mese e i tasti per modificarlo */
+  const scelto = filtro && dati.conti.find(c=>c.id===filtro);
+  const boxScelto = scelto ? `<div class="box" style="padding-bottom:16px">
+      <div class="box-h"><h3 style="${stileTitolo(scelto)}">${esc(scelto.nome)}</h3>
+        <span class="sub">${nomePeriodo(meseVista)}</span></div>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 12px;font-size:13.5px;color:var(--txt2)">
+        <span>Entrate <b class="pos">+${eur(ent)}</b></span><span>Uscite <b class="neg">−${eur(usc)}</b></span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" onclick="apriColoreTitolo('conti','${scelto.id}')">🎨 Colore</button>
+        <button class="btn sm" onclick="modConto('${scelto.id}')">Modifica</button>
+        <button class="btn sm danger" onclick="delConto('${scelto.id}')">Elimina</button>
+        <button class="btn sm" onclick="filtraConto(null)">✕ Mostra tutti</button></div></div>` : "";
   const gruppoConti = (nat, titolo, totale) => {
     const lista = contiDi(nat);
     if(!lista.length) return "";
     return `<div style="margin-bottom:6px;display:flex;align-items:baseline;gap:10px">
         <span style="font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--txt2)">${titolo}</span>
         <b style="font-size:14px">${eur(totale)}</b></div>
-      <div class="cards" style="margin-bottom:18px">${lista.map(cardConto).join("")}</div>`;
+      <div class="quadri" style="margin-bottom:18px">${lista.map(cardConto).join("")}</div>`;
   };
   const cardsConti = gruppoConti("disponibile","Disponibili",disp) + gruppoConti("risparmio","Risparmi",risp);
 
@@ -1986,6 +1991,15 @@ function renderConti(){
       ${attesa.length>1?`<div style="margin-top:10px"><button class="btn primary sm" onclick="registraTutte()">Registra tutte</button></div>`:""}
       </div>` : ""}
 
+    <div class="sec-head">
+      <h2>I tuoi conti</h2>
+      <div class="spacer"></div>
+      <button class="btn primary sm" onclick="nuovoConto()">+ Aggiungi conto</button>
+    </div>
+    ${dati.conti.length ? cardsConti + boxScelto
+      : `<div class="vuoto">Nessun conto. Aggiungi il primo (conto corrente, carta, contanti...) per iniziare a registrare entrate e spese.</div>`}
+
+    <div style="height:6px"></div>
     <div class="kpis">
       <div class="kpi"><div class="lab">Totale</div><div class="val">${eur(tuttoIl)}</div>
         <div class="sub">investito ${eur(totali().capitale)} · patrimonio ${eur(tuttoIl + totali().capitale)}</div></div>
@@ -1997,17 +2011,6 @@ function renderConti(){
       <div class="kpi"><div class="lab">Entrate del periodo</div><div class="val pos">+${eur(ent)}</div></div>
       <div class="kpi"><div class="lab">Uscite del periodo</div><div class="val neg">−${eur(usc)}</div></div>
     </div>
-
-    <div class="sec-head">
-      <h2>I tuoi conti</h2>
-      ${filtro?`<button class="btn sm" onclick="filtraConto(null)">✕ Mostra tutti</button>`:""}
-      <div class="spacer"></div>
-      <button class="btn primary sm" onclick="nuovoConto()">+ Aggiungi conto</button>
-    </div>
-    ${dati.conti.length ? cardsConti
-      : `<div class="vuoto">Nessun conto. Aggiungi il primo (conto corrente, carta, contanti...) per iniziare a registrare entrate e spese.</div>`}
-
-    <div style="height:26px"></div>
     <div class="sec-head">
       <div class="navmese">
         <button class="btn sm" onclick="vaiMese('${mesePrec(meseVista,-1)}')">←</button>
