@@ -43,6 +43,11 @@
   .marchio{width:40px;height:40px;border-radius:10px;object-fit:cover;object-position:center;
     background:#0e1116;border:1px solid var(--line);flex:none}
   .spacer{flex:1}
+  .patrimonio{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--txt2);white-space:nowrap}
+  .patrimonio b{color:var(--txt)}
+  #btnValuta{display:flex;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+  #btnValuta i{font-style:normal;font-weight:700;font-size:13px;color:var(--txt2);width:20px;line-height:28px;text-align:center;border-radius:7px}
+  #btnValuta i.on{background:var(--acc2);color:#fff}
   .stato{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--txt2);
     background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px;cursor:pointer}
   .stato:hover{border-color:var(--acc);color:var(--txt)}
@@ -245,7 +250,10 @@
   /* ---------- TELEFONO ---------- */
   @media (max-width:600px){
     .wrap{padding:14px 12px 70px}
-    .topbar{padding:8px 12px;gap:10px}
+    .topbar{padding:8px 12px;gap:10px 8px;position:relative}
+    .patrimonio{margin-left:auto;gap:6px;font-size:13.5px}
+    .menu-box{position:static}
+    .menu{right:12px;top:calc(100% + 4px)}
     .sec-head{flex-wrap:wrap}
     .quadri{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     .quadro{padding:6px}
@@ -301,6 +309,10 @@
         <button id="btnImporta">⬆ Ripristina un backup</button>
         <small id="ultimoBackup" style="display:block;padding:6px 12px 2px;color:var(--txt2);font-size:12px"></small>
       </div>
+    </div>
+    <div class="patrimonio" title="Tutto quello che hai: investimenti + conti">
+      <span>Totale: <b id="patTot"></b></span>
+      <button id="btnValuta" onclick="cambiaValutaTot()" title="Euro / dollaro" aria-label="Cambia fra euro e dollaro"><i>€</i><i>$</i></button>
     </div>
   </div>
 </header>
@@ -830,7 +842,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
-const VERSIONE_APP = 13;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
+const VERSIONE_APP = 14;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -1262,7 +1274,7 @@ async function salvaSubito(){
     stato("err","Non salvo sul file: prima ricollegalo");
     return;
   }
-  if(!handle && TELEFONO){ stato("ok","Salvato sul telefono"); return; }
+  if(!handle && TELEFONO){ stato("ok","Salvato"); return; }
   if(!handle){ stato("warn","Salvato nel browser (file non collegato)"); return; }
   try{
     const w = await handle.createWritable();
@@ -1312,6 +1324,21 @@ function render(){
   if(sez === "conti") renderConti();
   else if(vistaCorrente.tipo === "home") renderHome();
   else renderDettaglio();
+  aggiornaTotale();
+}
+/* totale di tutto (investimenti + conti) nella barra in alto, in euro o in dollari:
+   la valuta scelta e' solo un modo di guardarlo, quindi non sta fra i dati */
+let valutaTot = "EUR";
+try{ if(localStorage.getItem("investimenti-valuta-totale") === "USD") valutaTot = "USD"; }catch(e){}
+function aggiornaTotale(){
+  $("#patTot").textContent = soldi(conv(totali().capitale + liquidita(), "EUR", valutaTot), valutaTot);
+  const [e, d] = $("#btnValuta").children;
+  e.classList.toggle("on", valutaTot === "EUR"); d.classList.toggle("on", valutaTot === "USD");
+}
+function cambiaValutaTot(){
+  valutaTot = valutaTot === "EUR" ? "USD" : "EUR";
+  try{ localStorage.setItem("investimenti-valuta-totale", valutaTot); }catch(e){}
+  aggiornaTotale();
 }
 
 function renderHome(){
@@ -1348,7 +1375,6 @@ function renderHome(){
     <div class="kpis">
       <div class="kpi"><div class="lab">Capitale investito</div><div class="val">${eur(t.capitale)}</div>
         <div class="sub">${dati.piattaforme.length} piattaform${dati.piattaforme.length===1?"a":"e"}${
-          dati.conti.length ? ` · patrimonio totale ${eur(t.capitale + liquidita())}` : ""}${
           conDollari ? `<br>dollari convertiti in euro: 1 € = ${(+dati.cambioUsd||1.08).toFixed(4).replace(".",",")} $` : ""}</div></div>
       <div class="kpi"><div class="lab">Totale depositato</div><div class="val">${eur(t.dep)}</div></div>
       <div class="kpi"><div class="lab">Totale prelevato</div><div class="val">${eur(t.pre)}</div></div>
@@ -2118,7 +2144,7 @@ function renderConti(){
     <div style="height:6px"></div>
     <div class="kpis">
       <div class="kpi"><div class="lab">Totale</div><div class="val">${eur(tuttoIl)}</div>
-        <div class="sub">investito ${eur(totali().capitale)} · patrimonio ${eur(tuttoIl + totali().capitale)}</div></div>
+        <div class="sub">investito ${eur(totali().capitale)}</div></div>
       <div class="kpi"><div class="lab">Liquidità disponibile</div><div class="val">${eur(disp)}</div>
         <div class="sub">${nDisp} cont${nDisp===1?"o":"i"} fra conto, carte e contanti</div></div>
       <div class="kpi"><div class="lab">Risparmi</div><div class="val">${eur(risp)}</div>
@@ -3830,7 +3856,7 @@ $("#btnTema").onclick = ()=>{
     stato("warn","Riconnessione al primo clic");
     attendiGesto();                 // nessun banner: si riconnette da solo appena tocchi la pagina
   } else if(TELEFONO){
-    stato(dati.piattaforme.length ? "ok" : "", dati.piattaforme.length ? "Salvato sul telefono" : "Nessun dato");
+    stato(dati.piattaforme.length ? "ok" : "", dati.piattaforme.length ? "Salvato" : "Nessun dato");
   } else {
     stato(dati.piattaforme.length ? "warn" : "", dati.piattaforme.length ? "Salvato nel browser" : "Non collegato");
   }
