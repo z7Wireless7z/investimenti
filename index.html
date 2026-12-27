@@ -769,6 +769,7 @@
       </div>
     </div>
     <div class="dlg-f">
+      <button type="button" class="btn danger" id="tElimina" style="margin-right:auto">🗑 Elimina</button>
       <button class="btn" value="annulla" formnovalidate>Annulla</button>
       <button class="btn primary" value="ok">Salva</button>
     </div>
@@ -829,7 +830,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
-const VERSIONE_APP = 12;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
+const VERSIONE_APP = 13;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -1969,27 +1970,21 @@ function renderConti(){
   const righe = selezionati.sort((a,b)=>(b.data||"").localeCompare(a.data||"")).map(m=>{
     const auto = !!m.origine;
     return `<tr>
-      <td>${dataIt(m.data)}</td>
-      <td>${m.trasf
-        ? `<span class="pill link">⇄ ${m.tipo==="entrata"?"in arrivo":"in uscita"}</span>`
-        : `<span class="pill ${m.tipo==="entrata"?"dep":"pre"}">${m.tipo==="entrata"?"Entrata":"Uscita"}</span>`}${
-        m.interno && !m.trasf ? `<div style="font-size:11px;color:var(--txt2)">fuori conteggio</div>` : ""}</td>
-      <td class="num ${m.tipo==="entrata"?"pos":"neg"}"><b>${m.tipo==="entrata"?"+":"−"}${eur(m.importo)}</b></td>
+      <td style="white-space:nowrap">${dataIt(m.data)}<button class="icon matita" aria-label="Modifica" title="${m.trasf?"Modifica il trasferimento":auto?"Si modifica dalla piattaforma di investimento":"Modifica"}"
+          ${!m.trasf && auto ? "disabled" : ""}
+          onclick="${m.trasf?`apriTrasferimento('${m.trasf}')`:`modTr('${m.id}')`}">✎</button></td>
       <td>${m.categoria
         ? `<span class="pill cat" data-c="${esc(m.categoria)}" onclick="filtraCat(this.dataset.c)"
              style="cursor:pointer;${stileCat(m.categoria)}" title="Vedi tutti i movimenti di ${esc(m.categoria)}">${esc(m.categoria)}</span>`
         : `<span class="pill cat" data-c="Senza categoria" onclick="filtraCat(this.dataset.c)"
              style="cursor:pointer;opacity:.6">—</span>`}</td>
-      <td>${esc(nomeConto(m.contoId))}</td>
+      <td class="num ${m.tipo==="entrata"?"pos":"neg"}"><b>${m.tipo==="entrata"?"+":"−"}${eur(m.importo)}</b></td>
       <td class="note-cell">${auto?`<span class="pill link">🔗 investimenti</span> `:""}${esc(m.note||"")}</td>
-      <td><div class="azioni">
-        <button class="icon" title="${m.trasf?"Modifica il trasferimento":auto?"Si modifica dalla piattaforma di investimento":"Modifica"}"
-          ${!m.trasf && auto ? "disabled" : ""}
-          onclick="${m.trasf?`apriTrasferimento('${m.trasf}')`:`modTr('${m.id}')`}">✎</button>
-        <button class="icon del" title="${m.trasf?"Elimina il trasferimento (tutte e due le metà)":auto?"Si elimina dalla piattaforma di investimento":"Elimina"}"
-          ${!m.trasf && auto ? "disabled" : ""}
-          onclick="${m.trasf?`eliminaTrasf('${m.trasf}')`:`delTr('${m.id}')`}">🗑</button>
-      </div></td></tr>`;
+      <td>${esc(nomeConto(m.contoId))}</td>
+      <td>${m.trasf
+        ? `<span class="pill link">⇄ ${m.tipo==="entrata"?"in arrivo":"in uscita"}</span>`
+        : `<span class="pill ${m.tipo==="entrata"?"dep":"pre"}">${m.tipo==="entrata"?"Entrata":"Uscita"}</span>`}${
+        m.interno && !m.trasf ? `<div style="font-size:11px;color:var(--txt2)">fuori conteggio</div>` : ""}</td></tr>`;
   }).join("");
 
   /* --- riepilogo mese per mese --- */
@@ -2045,7 +2040,7 @@ function renderConti(){
       ${dati.movimentiConto.some(m=>m.interno) ? `<span style="color:var(--txt2);font-size:12.5px">
         i trasferimenti fra i tuoi conti non contano come entrate o uscite</span>` : ""}</div>
     ${righe ? `<div class="tbox"><table>
-      <thead><tr><th>Data</th><th>Tipo</th><th class="num">Importo</th><th>Categoria</th><th>Conto</th><th>Descrizione</th><th></th></tr></thead>
+      <thead><tr><th>Data</th><th>Categoria</th><th class="num">Importo</th><th>Descrizione</th><th>Conto</th><th>Tipo</th></tr></thead>
       <tbody>${righe}</tbody></table></div>`
       : `<div class="vuoto">${catF ? `Nessun movimento in <b>${esc(catF)}</b> in questo periodo.`
           : "Nessun movimento in questo periodo."}</div>`}`;
@@ -2727,6 +2722,7 @@ document.querySelectorAll("#tTipo button").forEach(b=>b.onclick=()=>{
 function vestiTr(){
   const tr = tipoTr === "trasferimento";
   $("#campoCat").style.display = tr ? "none" : "";
+  $("#tElimina").style.display = modifica || trasfInModifica ? "" : "none";
   $("#campoInterno").style.display = tr ? "none" : "";
   $("#campoA").style.display   = tr ? "" : "none";
   $("#tContoLab").textContent  = tr ? "Da dove escono *" : "Conto *";
@@ -2896,7 +2892,8 @@ Procedo?`)) return;
   const t = datiTrasferimento(tid);
   if(!t) return;
   if(!t.daK || !t.aK){
-    alert("Questo trasferimento è stato creato prima dell'aggiornamento: eliminalo e rifallo.");
+    alert("Questo trasferimento è vecchio e non si può modificare: puoi solo eliminarlo e rifarlo.");
+    eliminaTrasf(tid);                        // chiede conferma
     return;
   }
   trasfInModifica = tid;
@@ -2921,6 +2918,13 @@ function eliminaTrasferimento(tid){
   dati.movimentiConto = dati.movimentiConto.filter(m=>m.trasf!==tid);
 }
 
+/* si elimina solo da dentro la finestra di modifica, per non farlo per sbaglio */
+$("#tElimina").onclick = ()=>{
+  const quanti = dati.movimentiConto.length + dati.piattaforme.reduce((s,p)=> s + p.movimenti.length, 0);
+  if(trasfInModifica) eliminaTrasf(trasfInModifica); else if(modifica) delTr(modifica.id);
+  const ora = dati.movimentiConto.length + dati.piattaforme.reduce((s,p)=> s + p.movimenti.length, 0);
+  if(ora < quanti) $("#dlgTr").close("annulla");      // se ha detto di no, la finestra resta aperta
+};
 function eliminaTrasf(tid){
   const t = datiTrasferimento(tid);
   const dove = t ? ` di ${eur(t.importo)} da ${esc(nomeChiave(t.daK))} a ${esc(nomeChiave(t.aK))}` : "";
