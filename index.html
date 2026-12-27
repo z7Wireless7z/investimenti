@@ -136,6 +136,7 @@
   .icon{background:none;border:none;color:var(--txt2);cursor:pointer;font-size:15px;padding:2px 5px;border-radius:6px}
   .icon:hover{color:var(--acc);background:rgba(127,127,127,.1)}
   .icon.del:hover{color:var(--neg)}
+  .icon.matita{font-size:18px;min-width:38px;min-height:34px;margin:-6px 0 -6px 4px;color:var(--acc)}
   .note-cell{color:var(--txt2);font-size:13px;max-width:230px;overflow:hidden;text-overflow:ellipsis}
 
   /* ---------- SEZIONI / CONTI ---------- */
@@ -459,6 +460,7 @@
       <div class="campo"><label>Note</label><input id="zNote"></div>
     </div>
     <div class="dlg-f">
+      <button type="button" class="btn danger" id="zElimina" style="margin-right:auto">🗑 Elimina</button>
       <button class="btn" value="annulla" formnovalidate>Annulla</button>
       <button class="btn primary" value="ok">Salva</button>
     </div>
@@ -827,7 +829,7 @@
 /* ==========================================================
    STATO
    ========================================================== */
-const VERSIONE_APP = 10;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
+const VERSIONE_APP = 11;            // aumenta di uno a ogni modifica, insieme a VERSIONE in sw.js
 const NOME_FILE = "dati-investimenti.json";
 const CHIAVE_BACKUP = "investimenti-backup";
 const VUOTO = () => ({
@@ -1415,38 +1417,34 @@ function renderDettaglio(){
   const posizioni = [...(p.posizioni||[])].sort((a,b)=> valorePosizione(b, valutaVista) - valorePosizione(a, valutaVista));
   const totPort = valorePortafoglio(p, valutaVista);
   const tblPos = posizioni.length ? `<div class="tbox"><table>
-    <thead><tr><th>Moneta</th><th class="num">Quantità</th><th class="num">Prezzo medio</th><th class="num">Prezzo ora</th>
-      <th class="num">Valore</th><th class="num">Peso</th><th class="num">Speso</th><th class="num">Guadagno</th><th></th></tr></thead>
+    <thead><tr><th>Moneta</th><th class="num">Valore</th><th class="num">Peso</th><th class="num">Prezzo medio</th>
+      <th class="num">Speso</th><th class="num">Guadagno</th><th class="num">Quantità</th><th class="num">Prezzo ora</th></tr></thead>
     <tbody>${posizioni.map(x=>{
       const v = valorePosizione(x, valutaVista), sp = costoPosizione(x, valutaVista), g = sp ? v - sp : null;
       const medio = prezzoMedio(x);
       return `<tr>
-        <td><b>${esc(x.simbolo||"—")}</b>${x.nome?` <span style="color:var(--txt2)">${esc(x.nome)}</span>`:""}</td>
-        <td class="num">${(+x.quantita||0).toLocaleString("it-IT",{maximumFractionDigits:8})}</td>
-        <td class="num" style="color:var(--txt2)">${medio?cellaPrezzo(medio, x.valutaPrezzo):"—"}</td>
-        <td class="num">${cellaPrezzo(x.prezzo, x.valutaPrezzo)}${(x.valutaPrezzo||"EUR")!==valutaVista
-          ? `<div style="font-size:11.5px;color:var(--txt2)">${cellaPrezzo(conv(x.prezzo, x.valutaPrezzo, valutaVista), valutaVista)}</div>` : ""}</td>
+        <td><b>${esc(x.simbolo||"—")}</b>${x.nome?` <span style="color:var(--txt2)">${esc(x.nome)}</span>`:""}<button class="icon matita" title="Modifica" aria-label="Modifica ${esc(x.simbolo||"moneta")}" onclick="modPosizione('${x.id}')">✎</button></td>
         <td class="num"><b>${fmt(v)}</b></td>
         <td class="num" style="color:var(--txt2)">${totPort?(v/totPort*100).toFixed(1):0}%</td>
+        <td class="num" style="color:var(--txt2)">${medio?cellaPrezzo(medio, x.valutaPrezzo):"—"}</td>
         <td class="num">${sp?fmt(sp):"—"}</td>
         <td class="num ${g===null?"":segno(g)}">${g===null?"—":
           `<b>${g>0?"+":""}${fmt(g)}</b> <span style="font-size:12px;opacity:.8">${g>0?"+":""}${(g/sp*100).toFixed(1)}%</span>`}</td>
-        <td><div class="azioni">
-          <button class="icon" title="Modifica" onclick="modPosizione('${x.id}')">✎</button>
-          <button class="icon del" title="Elimina" onclick="delPosizione('${x.id}')">🗑</button></div></td>
+        <td class="num">${(+x.quantita||0).toLocaleString("it-IT",{maximumFractionDigits:8})}</td>
+        <td class="num">${cellaPrezzo(x.prezzo, x.valutaPrezzo)}${(x.valutaPrezzo||"EUR")!==valutaVista
+          ? `<div style="font-size:11.5px;color:var(--txt2)">${cellaPrezzo(conv(x.prezzo, x.valutaPrezzo, valutaVista), valutaVista)}</div>` : ""}</td>
       </tr>`;}).join("")}
       ${(()=>{ const spTot = posizioni.reduce((t,x)=>t+costoPosizione(x, valutaVista),0), gTot = totPort - spTot;
         return `${Math.abs(c.liquido||0) > 0.004 ? `<tr>
           <td><b>Liquidità</b> <span style="color:var(--txt2)">da investire</span></td>
-          <td class="num">—</td><td class="num">—</td><td class="num">—</td>
           <td class="num"><b>${fmt(c.liquido)}</b></td>
           <td class="num" style="color:var(--txt2)">${c.capitale?(c.liquido/c.capitale*100).toFixed(1):0}%</td>
-          <td class="num">—</td><td class="num">—</td><td></td></tr>` : ""}
-        <tr style="background:rgba(127,127,127,.06)"><td><b>Totale</b></td><td></td><td></td><td></td>
-        <td class="num"><b>${fmt(totPort)}</b></td><td></td>
+          <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>` : ""}
+        <tr style="background:rgba(127,127,127,.06)"><td><b>Totale</b></td>
+        <td class="num"><b>${fmt(totPort)}</b></td><td></td><td></td>
         <td class="num">${spTot?`<b>${fmt(spTot)}</b>`:""}</td>
         <td class="num">${spTot?`<b class="${segno(gTot)}">${gTot>0?"+":""}${fmt(gTot)}</b>
-          <span style="font-size:12px;opacity:.8">${gTot>0?"+":""}${(gTot/spTot*100).toFixed(1)}%</span>`:""}</td><td></td></tr>`;})()}
+          <span style="font-size:12px;opacity:.8">${gTot>0?"+":""}${(gTot/spTot*100).toFixed(1)}%</span>`:""}</td><td></td><td></td></tr>`;})()}
     </tbody></table></div>`
     : `<div class="vuoto">Nessuna moneta in portafoglio. Aggiungi la prima con il pulsante qui sopra.</div>`;
 
@@ -2274,6 +2272,7 @@ $("#zCosto").addEventListener("input", ()=> allineaCosto("totale"));
 function nuovaPosizione(){
   modifica = null; fonteCosto = "medio";
   $("#dlgPosT").textContent = "Nuova moneta";
+  $("#zElimina").style.display = "none";
   ["#zSim","#zNome","#zQta","#zPrezzo","#zMedio","#zCosto","#zNote","#zValore"].forEach(sel=> $(sel).value="");
   const p = piatCorrente();
   $("#zValuta").value = (p.posizioni||[]).length
@@ -2285,6 +2284,7 @@ function modPosizione(id){
   const p = piatCorrente();
   modifica = p.posizioni.find(x=>x.id===id);
   $("#dlgPosT").textContent = "Modifica " + (modifica.simbolo||"moneta");
+  $("#zElimina").style.display = "";
   $("#zSim").value=modifica.simbolo||""; $("#zNome").value=modifica.nome||"";
   $("#zQta").value=modifica.quantita ?? ""; $("#zPrezzo").value=modifica.prezzo ?? "";
   $("#zMedio").value=modifica.prezzoMedio ?? ""; $("#zCosto").value=modifica.costo != null ? +(+modifica.costo).toFixed(2) : "";
@@ -2312,10 +2312,13 @@ $("#dlgPos").addEventListener("close", ()=>{
   registraValore(p, p.prezziAggiornati);
   salva(); render();
 });
+/* si elimina solo da dentro la finestra di modifica, per non farlo per sbaglio */
+$("#zElimina").onclick = ()=> { if(modifica) delPosizione(modifica.id); };
 function delPosizione(id){
   const p = piatCorrente();
   const x = p.posizioni.find(z=>z.id===id);
   if(!confirm(`Togliere ${x.simbolo} dal portafoglio?`)) return;
+  $("#dlgPos").close("annulla");
   p.posizioni = p.posizioni.filter(z=>z.id!==id);
   registraValore(p, p.prezziAggiornati || oggi());
   salva(); render();
